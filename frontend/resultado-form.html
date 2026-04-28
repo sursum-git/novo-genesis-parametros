@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Combinacao de Resultados | Motor de Condicoes e Resultados</title>
+    <link rel="stylesheet" href="./vendor/kendo/styles/bootstrap-urban.css">
+    <link rel="stylesheet" href="./vendor/kendo/styles/font-icons/index.css">
+    <link rel="stylesheet" href="./styles.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.all.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.licensing.min.js"></script>
+</head>
+<body data-page="outcome-form">
+    <div class="page-shell">
+        <section class="page-switcher"><a class="app-link-button subtle" data-app-link="outcomes" href="./resultados.html">Voltar</a></section>
+        <div id="apiRequestErrorBanner" class="api-error-banner is-hidden" role="alert"></div>
+        <main class="workspace-card">
+            <form id="outcomeEditorForm" class="rule-form">
+                <div class="crud-appbar form-header-appbar">
+                    <div><h2 id="outcomeFormTitle">Combinacao de resultados</h2><p id="outcomeFormHeading"></p></div>
+                    <div class="button-row wrap">
+                        <button id="includeOutcomeFormButton" type="button">Incluir</button>
+                        <button id="editOutcomeFormButton" type="button">Alterar</button>
+                        <button id="deleteOutcomeFormButton" type="button">Excluir</button>
+                        <button id="helpOutcomeFormButton" type="button">Ajuda</button>
+                    </div>
+                </div>
+
+                <div id="outcomeCrudFields" class="crud-form-fields">
+                    <div class="rule-form-grid">
+                        <label class="field-block">
+                            <span>Codigo</span>
+                            <input id="outcomeCodeInput">
+                        </label>
+
+                        <label class="field-block">
+                            <span>Nome</span>
+                            <input id="outcomeNameInput" required>
+                        </label>
+                    </div>
+
+                    <label class="field-block">
+                        <span>Descricao</span>
+                        <textarea id="outcomeDescriptionInput"></textarea>
+                    </label>
+
+                    <div class="panel-head compact">
+                        <div>
+                            <h3>Valores da combinacao</h3>
+                            <p>Informe os valores dos campos de resultado desta combinacao.</p>
+                        </div>
+                    </div>
+
+                    <div id="outcomeResultValuesContainer" class="clauses-stack"></div>
+                </div>
+
+                <div class="crud-appbar form-footer-appbar">
+                    <span id="outcomeFormModeMessage" class="crud-mode-message"></span>
+                    <div class="button-row wrap">
+                        <button id="cancelOutcomeFormButton" type="button">Cancelar</button>
+                        <button id="confirmOutcomeFormButton" type="submit">Confirmar</button>
+                    </div>
+                </div>
+            </form>
+        </main>
+    </div>
+    <div id="notification"></div>
+    <script src="./kendo-license.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>

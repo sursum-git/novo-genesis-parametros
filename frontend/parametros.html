@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Parametros | Motor de Condicoes e Resultados</title>
+    <link rel="stylesheet" href="./vendor/kendo/styles/bootstrap-urban.css">
+    <link rel="stylesheet" href="./vendor/kendo/styles/font-icons/index.css">
+    <link rel="stylesheet" href="./styles.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.all.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.licensing.min.js"></script>
+</head>
+<body data-page="parameter">
+    <div class="page-shell">
+        <section class="page-switcher">
+            <a class="app-link-button subtle" data-app-link="home" href="./index.html">Cadastros gerais</a>
+            <a class="app-link-button subtle" data-app-link="parameter-groups" href="./grupos-parametros.html">Grupos de parametros</a>
+            <span class="page-switcher-current">Parametros</span>
+        </section>
+
+        <div id="apiRequestErrorBanner" class="api-error-banner is-hidden" role="alert"></div>
+
+        <main class="workspace-card">
+            <section class="parameter-bar">
+                <div class="parameter-selector-block">
+                    <label class="field-block compact">
+                        <span>Parametro ativo</span>
+                        <input id="parameterSelector">
+                    </label>
+                    <label class="parameter-toggle">
+                        <input id="showDeactivatedParametersInput" type="checkbox">
+                        <span>Mostrar parametros desativados no combo</span>
+                    </label>
+                    <p id="parameterContextMessage" class="parameter-context-message">
+                        Selecione ou cadastre um parametro para acessar os cadastros relacionados.
+                    </p>
+                </div>
+
+                <div class="button-row wrap">
+                    <a class="app-link-button subtle" data-app-link="conditions" href="./condicoes.html">Condicoes</a>
+                    <a class="app-link-button subtle" data-app-link="result-fields" href="./campos-resultado.html">Campos de resultado</a>
+                    <a class="app-link-button subtle" data-app-link="outcomes" href="./resultados.html">Combinacoes</a>
+                    <a class="app-link-button subtle" data-app-link="validation-rules" href="./validacoes.html">Validacoes</a>
+                    <a class="app-link-button subtle" data-app-link="rules" href="./regras.html">Regras</a>
+                    <a class="app-link-button subtle" data-app-link="evaluation" href="./avaliacao.html">Avaliacao</a>
+                    <a class="app-link-button subtle" data-app-link="integration" href="./integracao.html">Integracao</a>
+                    <button id="copyParameterButton" type="button">Copiar parametro</button>
+                    <button id="refreshDataButton" type="button">Atualizar dados</button>
+                </div>
+            </section>
+
+            <section class="panel-subsection standalone-panel">
+                <div class="panel-head">
+                    <div>
+                        <h2>Parametros</h2>
+                        <p>Cadastre os contextos que isolam condicoes, resultados, regras e avaliacoes.</p>
+                    </div>
+                    <div class="button-row wrap">
+                        <button id="newParameterButton" type="button">Incluir</button>
+                        <button id="editParameterButton" type="button">Alterar</button>
+                        <button id="deleteParameterButton" type="button">Excluir</button>
+                    </div>
+                </div>
+
+                <div id="parametersGrid"></div>
+            </section>
+        </main>
+    </div>
+
+    <div id="genericEditorWindow" style="display: none;">
+        <form id="genericEditorForm" class="generic-editor-form">
+            <div id="genericEditorFields" class="generic-editor-grid"></div>
+
+            <div class="window-actions">
+                <button id="cancelGenericEditorButton" type="button">Cancelar</button>
+                <button id="saveGenericEditorButton" type="submit">Salvar</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="parameterCopyWindow" style="display: none;">
+        <div class="copy-wizard-shell">
+            <div class="copy-wizard-header">
+                <span id="parameterCopyStepBadge" class="mode-badge neutral">Passo 1 de 4</span>
+                <div>
+                    <h3 id="parameterCopyTitle">Copiar parametro</h3>
+                    <p id="parameterCopySubtitle">Selecione o parametro de origem e prepare a copia.</p>
+                </div>
+            </div>
+
+            <div id="parameterCopyBody" class="copy-wizard-body"></div>
+
+            <div class="window-actions">
+                <button id="cancelParameterCopyButton" type="button">Cancelar</button>
+                <button id="backParameterCopyButton" type="button">Voltar</button>
+                <button id="nextParameterCopyButton" type="button">Avancar</button>
+                <button id="finishParameterCopyButton" type="button">Concluir copia</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="notification"></div>
+
+    <script src="./kendo-license.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "projeto-kendo-ui-frontend-tests",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build-frontend.js",
+    "build:check": "node scripts/build-frontend.js --check",
+    "test:frontend": "playwright test --config=playwright.frontend.config.js",
+    "test:frontend:headed": "playwright test --config=playwright.frontend.config.js --headed"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "jquery": "^3.7.1"
+  }
+}

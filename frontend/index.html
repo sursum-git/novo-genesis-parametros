@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cadastros Gerais | Motor de Condicoes e Resultados</title>
+    <link rel="stylesheet" href="./vendor/kendo/styles/bootstrap-urban.css">
+    <link rel="stylesheet" href="./vendor/kendo/styles/font-icons/index.css">
+    <link rel="stylesheet" href="./styles.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.all.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.licensing.min.js"></script>
+</head>
+<body data-page="home">
+    <div class="page-shell">
+        <header class="hero">
+            <div class="hero-copy">
+                <span class="eyebrow">Symfony + API Platform + Kendo UI</span>
+                <h1>Motor de decisoes configuravel</h1>
+                <p>
+                    Organize cadastros gerais e depois entre na tela de parametros para montar condicoes,
+                    resultados, regras e avaliacao com isolamento total por contexto.
+                </p>
+                <div class="hero-badges">
+                    <span id="runtimeModeBadge" class="mode-badge"></span>
+                    <span class="mode-badge neutral">Listas sao globais e podem ser reutilizadas em qualquer parametro</span>
+                </div>
+            </div>
+
+        </header>
+
+        <div id="apiRequestErrorBanner" class="api-error-banner is-hidden" role="alert"></div>
+
+        <main class="dashboard-stack">
+            <section class="workspace-card home-intro-card">
+                <div class="panel-subsection standalone-panel">
+                    <div class="panel-head">
+                        <div>
+                            <h2>Central de cadastros</h2>
+                            <p>
+                                Use os atalhos abaixo para acessar os cadastros gerais e entrar rapidamente
+                                na tela de parametros.
+                            </p>
+                        </div>
+                        <a class="app-link-button" data-app-link="parameters" href="./parametros.html">Abrir tela de parametros</a>
+                    </div>
+
+                    <div class="shortcut-grid shortcut-grid-home">
+                        <a id="openParameterGroupsCatalogButton" class="shortcut-card action-card action-card-button" data-app-link="parameter-groups" href="./grupos-parametros.html">
+                            <span class="shortcut-step">Grupos de parametros</span>
+                            <strong>Gerenciar grupos</strong>
+                            <p>Cadastre os grupos gerais usados para organizar os parametros no combo da tela principal.</p>
+                            <span class="shortcut-link">Abrir cadastro</span>
+                        </a>
+
+                        <a id="openOptionListsCatalogButton" class="shortcut-card action-card action-card-button" data-app-link="option-lists" href="./listas.html">
+                            <span class="shortcut-step">Listas reutilizaveis</span>
+                            <strong>Gerenciar listas</strong>
+                            <p>Cadastre listas e itens para reaproveitar em condicoes e campos de resultado.</p>
+                            <span class="shortcut-link">Abrir cadastro</span>
+                        </a>
+
+                        <a id="openDatabaseRepositoriesCatalogButton" class="shortcut-card action-card action-card-button" data-app-link="database-repositories" href="./repositorios-bd.html">
+                            <span class="shortcut-step">Repositorios BD</span>
+                            <strong>Manter conexoes BD</strong>
+                            <p>Cadastre e edite conexoes de banco de dados reutilizaveis em qualquer parametro.</p>
+                            <span class="shortcut-link">Abrir cadastro</span>
+                        </a>
+
+                        <a id="openApiRepositoriesCatalogButton" class="shortcut-card action-card action-card-button" data-app-link="api-repositories" href="./repositorios-api.html">
+                            <span class="shortcut-step">Repositorios API</span>
+                            <strong>Manter integracoes HTTP</strong>
+                            <p>Cadastre URLs, autenticacao e cabecalhos para integracoes HTTP globais.</p>
+                            <span class="shortcut-link">Abrir cadastro</span>
+                        </a>
+
+                        <a id="openDataSourcesCatalogButton" class="shortcut-card action-card action-card-button" data-app-link="data-sources" href="./fontes-dados.html">
+                            <span class="shortcut-step">Fontes de dados</span>
+                            <strong>Montar fontes reutilizaveis</strong>
+                            <p>Monte fontes globais apontando para repositorios BD ou API e reutilize-as nos parametros.</p>
+                            <span class="shortcut-link">Abrir cadastro</span>
+                        </a>
+
+                        <button id="openGlobalCacheSettingsButton" class="shortcut-card action-card action-card-button" type="button">
+                            <span class="shortcut-step">Cache de busca</span>
+                            <strong>Configurar cache global</strong>
+                            <p>Habilite ou desabilite o cache global usado na busca de regras.</p>
+                            <span class="shortcut-link">Abrir configuracao</span>
+                        </button>
+
+                        <button id="openTenantSourceSettingsButton" class="shortcut-card action-card action-card-button" type="button">
+                            <span class="shortcut-step">Origem dos tenants</span>
+                            <strong>Configurar origem</strong>
+                            <p>Escolha se os tenants vem da tabela local, do banco fiscal ou futuramente de uma API.</p>
+                            <span class="shortcut-link">Abrir configuracao</span>
+                        </button>
+
+                        <a class="shortcut-card action-card action-card-accent" data-app-link="parameters" href="./parametros.html">
+                            <span class="shortcut-step">Parametros</span>
+                            <strong>Abrir tela principal</strong>
+                            <p>Mantenha parametros, condicoes, resultados, regras e avaliacao do contexto ativo.</p>
+                            <span class="shortcut-link">Abrir parametros</span>
+                        </a>
+
+                        <a class="shortcut-card action-card action-card-button" data-app-link="sync" href="./sincronizacao.html">
+                            <span class="shortcut-step">Sincronizacao</span>
+                            <strong>Administrar assinantes</strong>
+                            <p>Acesse assinantes, conexoes, politicas e pendencias em telas separadas.</p>
+                            <span class="shortcut-link">Abrir sincronizacao</span>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <div id="genericEditorWindow" style="display: none;">
+        <form id="genericEditorForm" class="generic-editor-form">
+            <div id="genericEditorFields" class="generic-editor-grid"></div>
+
+            <div class="window-actions">
+                <button id="cancelGenericEditorButton" type="button">Cancelar</button>
+                <button id="saveGenericEditorButton" type="submit">Salvar</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="notification"></div>
+
+    <script src="./kendo-license.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>

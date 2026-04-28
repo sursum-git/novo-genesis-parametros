@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sincronizacao | Motor de Condicoes e Resultados</title>
+    <link rel="stylesheet" href="./vendor/kendo/styles/bootstrap-urban.css">
+    <link rel="stylesheet" href="./vendor/kendo/styles/font-icons/index.css">
+    <link rel="stylesheet" href="./styles.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.all.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.licensing.min.js"></script>
+</head>
+<body data-page="sync">
+    <div class="page-shell">
+        <section class="page-switcher">
+            <a class="app-link-button subtle" data-app-link="home" href="./index.html">Cadastros gerais</a>
+            <a class="app-link-button subtle" data-app-link="parameters" href="./parametros.html">Parametros</a>
+            <span class="page-switcher-current">Sincronizacao</span>
+        </section>
+
+        <div id="apiRequestErrorBanner" class="api-error-banner is-hidden" role="alert"></div>
+
+        <main class="workspace-card">
+            <section class="panel-subsection standalone-panel">
+                <div class="panel-head">
+                    <div>
+                        <h2>Central de sincronizacao</h2>
+                        <p>Use os atalhos para abrir cada cadastro em sua propria tela.</p>
+                    </div>
+                </div>
+
+                <div class="shortcut-grid shortcut-grid-home">
+                    <a class="shortcut-card action-card action-card-button" data-app-link="subscribers" href="./assinantes.html">
+                        <span class="shortcut-step">Assinantes</span>
+                        <strong>Gerenciar assinantes</strong>
+                        <p>Cadastre os clientes que receberao parametros e regras.</p>
+                        <span class="shortcut-link">Abrir cadastro</span>
+                    </a>
+
+                    <a class="shortcut-card action-card action-card-button" data-app-link="subscriber-connections" href="./conexoes-assinantes.html">
+                        <span class="shortcut-step">Conexoes</span>
+                        <strong>Ambientes dos assinantes</strong>
+                        <p>Informe conexoes por banco ou API para cada assinante.</p>
+                        <span class="shortcut-link">Abrir cadastro</span>
+                    </a>
+
+                    <a class="shortcut-card action-card action-card-button" data-app-link="sync-policies" href="./politicas-sincronizacao.html">
+                        <span class="shortcut-step">Politicas</span>
+                        <strong>Regras de sincronizacao</strong>
+                        <p>Defina obrigatoriedade, aceite e vigencia por tabela, cliente, grupo, tipo ou parametro.</p>
+                        <span class="shortcut-link">Abrir cadastro</span>
+                    </a>
+
+                    <a class="shortcut-card action-card action-card-accent" data-app-link="sync-pendings" href="./pendencias-sincronizacao.html">
+                        <span class="shortcut-step">Pendencias</span>
+                        <strong>Gerenciar pendencias</strong>
+                        <p>Acompanhe aceite, aplicacao e erros de sincronizacao por assinante.</p>
+                        <span class="shortcut-link">Abrir pendencias</span>
+                    </a>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="notification"></div>
+    <script src="./kendo-license.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>

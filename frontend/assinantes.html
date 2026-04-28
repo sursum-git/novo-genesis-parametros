@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Assinantes | Motor de Condicoes e Resultados</title>
+    <link rel="stylesheet" href="./vendor/kendo/styles/bootstrap-urban.css">
+    <link rel="stylesheet" href="./vendor/kendo/styles/font-icons/index.css">
+    <link rel="stylesheet" href="./styles.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.all.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.licensing.min.js"></script>
+</head>
+<body data-page="subscribers">
+    <div class="page-shell">
+        <section class="page-switcher">
+            <a class="app-link-button subtle" data-app-link="sync" href="./sincronizacao.html">Sincronizacao</a>
+            <span class="page-switcher-current">Assinantes</span>
+        </section>
+        <div id="apiRequestErrorBanner" class="api-error-banner is-hidden" role="alert"></div>
+        <main class="workspace-card">
+            <section class="panel-subsection standalone-panel">
+                <div class="panel-head">
+                    <div>
+                        <h2>Assinantes</h2>
+                        <p>Pesquise e selecione um assinante para edicao em tela propria.</p>
+                    </div>
+                    <div class="button-row wrap">
+                        <button id="newSubscriberButton" type="button">Novo assinante</button>
+                        <button id="editSubscriberButton" type="button">Editar</button>
+                    </div>
+                </div>
+                <div id="subscribersGrid"></div>
+            </section>
+        </main>
+    </div>
+    <div id="notification"></div>
+    <script src="./kendo-license.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>

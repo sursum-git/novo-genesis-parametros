@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Validacao Cruzada | Motor de Condicoes e Resultados</title>
+    <link rel="stylesheet" href="./vendor/kendo/styles/bootstrap-urban.css">
+    <link rel="stylesheet" href="./vendor/kendo/styles/font-icons/index.css">
+    <link rel="stylesheet" href="./styles.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.all.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.licensing.min.js"></script>
+</head>
+<body data-page="validation-rule-form">
+    <div class="page-shell">
+        <section class="page-switcher"><a class="app-link-button subtle" data-app-link="validation-rules" href="./validacoes.html">Voltar</a></section>
+        <div id="apiRequestErrorBanner" class="api-error-banner is-hidden" role="alert"></div>
+        <main class="workspace-card">
+            <form id="validationRuleEditorForm" class="rule-form">
+                <div class="crud-appbar form-header-appbar">
+                    <div><h2 id="validationRuleFormTitle">Validacao cruzada</h2><p id="validationRuleFormHeading"></p></div>
+                    <div class="button-row wrap">
+                        <button id="includeValidationRuleFormButton" type="button">Incluir</button>
+                        <button id="editValidationRuleFormButton" type="button">Alterar</button>
+                        <button id="deleteValidationRuleFormButton" type="button">Excluir</button>
+                        <button id="helpValidationRuleFormButton" type="button">Ajuda</button>
+                    </div>
+                </div>
+
+                <div id="validationRuleCrudFields" class="crud-form-fields">
+                    <div class="rule-form-grid">
+                        <label class="field-block">
+                            <span>Codigo</span>
+                            <input id="validationRuleCodeInput">
+                        </label>
+
+                        <label class="field-block">
+                            <span>Nome</span>
+                            <input id="validationRuleNameInput" required>
+                        </label>
+
+                        <label class="field-block">
+                            <span>Tipo do alvo</span>
+                            <input id="validationRuleTargetTypeInput" required>
+                        </label>
+
+                        <label class="field-block">
+                            <span>Campo alvo</span>
+                            <input id="validationRuleTargetFieldInput" required>
+                        </label>
+
+                        <label class="field-block">
+                            <span>Valores permitidos</span>
+                            <input id="validationRuleAllowedValuesInput" required>
+                            <small class="field-help">Informe valores separados por virgula.</small>
+                        </label>
+
+                        <label class="field-block switch-field">
+                            <span>Ativa</span>
+                            <input id="validationRuleActiveInput">
+                        </label>
+                    </div>
+
+                    <label class="field-block">
+                        <span>Mensagem de erro</span>
+                        <input id="validationRuleMessageInput">
+                    </label>
+
+                    <label class="field-block">
+                        <span>Descricao</span>
+                        <textarea id="validationRuleDescriptionInput"></textarea>
+                    </label>
+
+                    <div class="panel-head compact">
+                        <div>
+                            <h3>Criterios</h3>
+                            <p>Quando todos os criterios forem verdadeiros, o campo alvo aceitara apenas os valores permitidos.</p>
+                        </div>
+                        <button id="addValidationCriterionButton" type="button">Adicionar criterio</button>
+                    </div>
+
+                    <div id="validationRuleCriteriaContainer" class="clauses-stack"></div>
+                </div>
+
+                <div class="crud-appbar form-footer-appbar">
+                    <span id="validationRuleFormModeMessage" class="crud-mode-message"></span>
+                    <div class="button-row wrap">
+                        <button id="cancelValidationRuleFormButton" type="button">Cancelar</button>
+                        <button id="confirmValidationRuleFormButton" type="submit">Confirmar</button>
+                    </div>
+                </div>
+            </form>
+        </main>
+    </div>
+    <div id="notification"></div>
+    <script src="./kendo-license.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>

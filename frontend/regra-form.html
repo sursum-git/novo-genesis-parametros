@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Regra | Motor de Condicoes e Resultados</title>
+    <link rel="stylesheet" href="./vendor/kendo/styles/bootstrap-urban.css">
+    <link rel="stylesheet" href="./vendor/kendo/styles/font-icons/index.css">
+    <link rel="stylesheet" href="./styles.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.all.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.licensing.min.js"></script>
+</head>
+<body data-page="rule-form">
+    <div class="page-shell">
+        <section class="page-switcher"><a class="app-link-button subtle" data-app-link="rules" href="./regras.html">Voltar</a></section>
+        <div id="apiRequestErrorBanner" class="api-error-banner is-hidden" role="alert"></div>
+        <main class="workspace-card">
+            <form id="ruleEditorForm" class="rule-form">
+                <div class="crud-appbar form-header-appbar">
+                    <div><h2 id="ruleFormTitle">Regra</h2><p id="ruleFormHeading"></p></div>
+                    <div class="button-row wrap">
+                        <button id="includeRuleFormButton" type="button">Incluir</button>
+                        <button id="editRuleFormButton" type="button">Alterar</button>
+                        <button id="deleteRuleFormButton" type="button">Excluir</button>
+                        <button id="helpRuleFormButton" type="button">Ajuda</button>
+                    </div>
+                </div>
+
+                <div id="ruleCrudFields" class="crud-form-fields">
+                    <div class="rule-form-grid">
+                        <label class="field-block">
+                            <span>Nome da regra</span>
+                            <input id="ruleNameInput" required>
+                        </label>
+
+                        <label class="field-block">
+                            <span>Prioridade informada</span>
+                            <input id="rulePriorityInput">
+                            <small class="field-help">Opcional. Se ficar vazia, a regra usara a prioridade calculada.</small>
+                        </label>
+
+                        <label class="field-block">
+                            <span>Prioridade calculada</span>
+                            <div id="ruleCalculatedPriorityValue" class="readonly-value">0</div>
+                            <small class="field-help">Soma dos pesos das condicoes usadas nas clausulas.</small>
+                        </label>
+
+                        <label class="field-block">
+                            <span>Prioridade considerada</span>
+                            <div id="ruleConsideredPriorityValue" class="readonly-value">0</div>
+                            <small class="field-help">Usa a informada; se nao houver, replica a calculada.</small>
+                        </label>
+
+                        <label class="field-block">
+                            <span>Combinacao de resultados</span>
+                            <input id="ruleOutcomeInput" required>
+                        </label>
+
+                        <label class="field-block switch-field">
+                            <span>Ativa</span>
+                            <input id="ruleActiveInput">
+                        </label>
+
+                        <label class="field-block">
+                            <span>Vigencia inicial</span>
+                            <input id="ruleValidFromInput" required>
+                        </label>
+
+                        <label class="field-block">
+                            <span>Vigencia final</span>
+                            <input id="ruleValidUntilInput">
+                        </label>
+                    </div>
+
+                    <label class="field-block">
+                        <span>Descricao</span>
+                        <textarea id="ruleDescriptionInput"></textarea>
+                    </label>
+
+                    <div class="panel-head compact">
+                        <div>
+                            <h3>Clausulas da regra</h3>
+                            <p>Escolha a condicao, o operador e o valor esperado para cada clausula.</p>
+                        </div>
+                        <button id="addClauseButton" type="button">Adicionar clausula</button>
+                    </div>
+
+                    <div id="ruleClausesContainer" class="clauses-stack"></div>
+                </div>
+
+                <div class="crud-appbar form-footer-appbar">
+                    <span id="ruleFormModeMessage" class="crud-mode-message"></span>
+                    <div class="button-row wrap">
+                        <button id="cancelRuleFormButton" type="button">Cancelar</button>
+                        <button id="confirmRuleFormButton" type="submit">Confirmar</button>
+                    </div>
+                </div>
+            </form>
+        </main>
+    </div>
+
+    <div id="ruleLookupWindow" style="display: none;">
+        <div class="panel-head">
+            <div>
+                <h3 id="ruleLookupWindowTitle">Selecionar regra</h3>
+                <p id="ruleLookupWindowSubtitle">Escolha uma regra do parametro referenciado para preencher o campo.</p>
+            </div>
+        </div>
+
+        <div class="rule-filter-bar lookup-filter-bar">
+            <label class="field-block compact rule-filter-field">
+                <span>Buscar regra</span>
+                <input id="ruleLookupSearchInput">
+            </label>
+            <div class="button-row wrap">
+                <button id="clearRuleLookupSearchButton" type="button">Limpar busca</button>
+            </div>
+        </div>
+
+        <div id="ruleLookupGrid"></div>
+
+        <div class="window-actions">
+            <button id="cancelRuleLookupButton" type="button">Cancelar</button>
+            <button id="confirmRuleLookupButton" type="button">Selecionar regra</button>
+        </div>
+    </div>
+
+    <div id="notification"></div>
+    <script src="./kendo-license.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>

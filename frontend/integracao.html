@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Integracao | Motor de Condicoes e Resultados</title>
+    <link rel="stylesheet" href="./vendor/kendo/styles/bootstrap-urban.css">
+    <link rel="stylesheet" href="./vendor/kendo/styles/font-icons/index.css">
+    <link rel="stylesheet" href="./styles.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.all.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.licensing.min.js"></script>
+</head>
+<body data-page="integration">
+    <div class="page-shell">
+        <section class="page-switcher">
+            <a class="app-link-button subtle" data-app-link="parameters" href="./parametros.html">Parametros</a>
+            <span class="page-switcher-current">Integracao</span>
+        </section>
+        <div id="apiRequestErrorBanner" class="api-error-banner is-hidden" role="alert"></div>
+        <main class="workspace-card">
+            <section class="panel-subsection standalone-panel">
+                <div class="panel-head">
+                    <div>
+                        <h2>Modo de execucao</h2>
+                        <p>O frontend pode operar com mock local ou consumir a API real.</p>
+                    </div>
+                </div>
+
+                <div class="callout">
+                    <strong id="integrationModeTitle"></strong>
+                    <p id="integrationModeBody"></p>
+                </div>
+
+                <div class="integration-card">
+                    <span>Base da API</span>
+                    <code id="apiBaseUrlValue"></code>
+                </div>
+
+                <div class="shortcut-grid">
+                    <a class="shortcut-card action-card" data-app-link="home" data-app-hash="#generalListsSection" href="./index.html#generalListsSection">
+                        <strong>Listas reutilizaveis</strong>
+                        <p>Abra a central geral para manter listas e itens usados pelos campos do parametro.</p>
+                        <span class="shortcut-link">Abrir listas</span>
+                    </a>
+
+                    <a class="shortcut-card action-card" data-app-link="home" data-app-hash="#generalDatabaseRepositoriesSection" href="./index.html#generalDatabaseRepositoriesSection">
+                        <strong>Repositorios globais</strong>
+                        <p>Va para a central geral para manter conexoes BD e API utilizadas nas fontes.</p>
+                        <span class="shortcut-link">Abrir repositorios</span>
+                    </a>
+
+                    <a class="shortcut-card action-card" data-app-link="home" data-app-hash="#generalDataSourcesSection" href="./index.html#generalDataSourcesSection">
+                        <strong>Fontes globais</strong>
+                        <p>Cadastre ou edite fontes de dados gerais e depois referencie-as nas condicoes e resultados.</p>
+                        <span class="shortcut-link">Abrir fontes</span>
+                    </a>
+                </div>
+            </section>
+
+            <section class="panel-subsection standalone-panel">
+                <div class="panel-head">
+                    <div>
+                        <h2>Endpoints esperados</h2>
+                        <p>Conjunto de recursos consumidos pelo frontend.</p>
+                    </div>
+                </div>
+
+                <pre class="code-block">GET    /api/parameters
+POST   /api/parameters
+PATCH  /api/parameters/{id}
+DELETE /api/parameters/{id}
+
+GET    /api/conditions
+GET    /api/result_fields
+GET    /api/outcomes
+GET    /api/value_validation_rules
+GET    /api/decision_rules
+POST   /api/decision_evaluations/resolve</pre>
+            </section>
+        </main>
+    </div>
+    <div id="notification"></div>
+    <script src="./kendo-license.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>

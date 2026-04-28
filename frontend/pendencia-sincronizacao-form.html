@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Formulario de Pendencia | Motor de Condicoes e Resultados</title>
+    <link rel="stylesheet" href="./vendor/kendo/styles/bootstrap-urban.css">
+    <link rel="stylesheet" href="./vendor/kendo/styles/font-icons/index.css">
+    <link rel="stylesheet" href="./styles.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.all.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.licensing.min.js"></script>
+</head>
+<body data-page="sync-pending-form">
+    <div class="page-shell">
+        <section class="page-switcher">
+            <a class="app-link-button subtle" data-app-link="sync" href="./sincronizacao.html">Sincronizacao</a>
+            <a class="app-link-button subtle" data-app-link="sync-pendings" href="./pendencias-sincronizacao.html">Pendencias</a>
+            <span id="synchronizationPendingFormTitle" class="page-switcher-current">Pendencia</span>
+        </section>
+        <div id="apiRequestErrorBanner" class="api-error-banner is-hidden" role="alert"></div>
+        <main class="workspace-card">
+            <form id="synchronizationPendingForm" class="generic-editor-form panel-subsection standalone-panel">
+                <div class="crud-appbar form-header-appbar">
+                    <div>
+                        <h2 id="synchronizationPendingFormHeading">Pendencia de sincronizacao</h2>
+                        <p>Use Incluir ou Alterar para liberar os campos do formulario.</p>
+                    </div>
+                    <div class="button-row wrap">
+                        <button id="includeSynchronizationPendingFormButton" type="button">Incluir</button>
+                        <button id="editSynchronizationPendingFormButton" type="button">Alterar</button>
+                        <button id="deleteSynchronizationPendingFormButton" type="button">Excluir</button>
+                        <button id="helpSynchronizationPendingFormButton" type="button">Ajuda</button>
+                    </div>
+                </div>
+
+                <div class="generic-editor-grid crud-form-fields">
+                    <label class="editor-field"><span>Assinante *</span><input id="syncPendingSubscriberInput"></label>
+                    <label class="editor-field"><span>Politica</span><input id="syncPendingPolicyInput"></label>
+                    <label class="editor-field"><span>Parametro</span><input id="syncPendingParameterInput"></label>
+                    <label class="editor-field"><span>Status *</span><input id="syncPendingStatusInput"></label>
+                    <label class="editor-field"><span>Operacao *</span><input id="syncPendingOperationInput"></label>
+                    <label class="editor-field"><span>Tipo objeto origem *</span><input id="syncPendingSourceObjectTypeInput"></label>
+                    <label class="editor-field"><span>ID objeto origem</span><input id="syncPendingSourceObjectIdInput"></label>
+                    <label class="editor-field"><span>Aceita em</span><input id="syncPendingAcceptedAtInput"></label>
+                    <label class="editor-field"><span>Aplicada em</span><input id="syncPendingAppliedAtInput"></label>
+                    <label class="editor-field full"><span>Payload JSON *</span><textarea id="syncPendingPayloadInput"></textarea></label>
+                    <label class="editor-field full"><span>Mensagem de erro/rejeicao</span><textarea id="syncPendingErrorMessageInput"></textarea></label>
+                </div>
+
+                <div class="button-row wrap sync-pending-action">
+                    <button id="acceptSynchronizationPendingButton" type="button">Aceitar</button>
+                    <button id="rejectSynchronizationPendingButton" type="button">Rejeitar</button>
+                    <button id="markSynchronizationPendingAppliedButton" type="button">Marcar aplicada</button>
+                    <button id="markSynchronizationPendingErrorButton" type="button">Marcar erro</button>
+                </div>
+
+                <div class="crud-appbar form-footer-appbar">
+                    <span id="synchronizationPendingFormModeMessage" class="crud-mode-message">Modo consulta.</span>
+                    <div class="button-row wrap">
+                        <button id="confirmSynchronizationPendingFormButton" type="submit">Confirmar</button>
+                        <button id="cancelSynchronizationPendingFormButton" type="button">Cancelar</button>
+                    </div>
+                </div>
+            </form>
+        </main>
+    </div>
+    <div id="notification"></div>
+    <script src="./kendo-license.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>

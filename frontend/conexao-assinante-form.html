@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Formulario de Conexao | Motor de Condicoes e Resultados</title>
+    <link rel="stylesheet" href="./vendor/kendo/styles/bootstrap-urban.css">
+    <link rel="stylesheet" href="./vendor/kendo/styles/font-icons/index.css">
+    <link rel="stylesheet" href="./styles.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.all.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.licensing.min.js"></script>
+</head>
+<body data-page="subscriber-connection-form">
+    <div class="page-shell">
+        <section class="page-switcher">
+            <a class="app-link-button subtle" data-app-link="sync" href="./sincronizacao.html">Sincronizacao</a>
+            <a class="app-link-button subtle" data-app-link="subscriber-connections" href="./conexoes-assinantes.html">Conexoes</a>
+            <span id="subscriberConnectionFormTitle" class="page-switcher-current">Conexao</span>
+        </section>
+        <div id="apiRequestErrorBanner" class="api-error-banner is-hidden" role="alert"></div>
+        <main class="workspace-card">
+            <form id="subscriberConnectionForm" class="generic-editor-form panel-subsection standalone-panel">
+                <div class="crud-appbar form-header-appbar">
+                    <div>
+                        <h2 id="subscriberConnectionFormHeading">Conexao do assinante</h2>
+                        <p>Use Incluir ou Alterar para liberar os campos do formulario.</p>
+                    </div>
+                    <div class="button-row wrap">
+                        <button id="includeSubscriberConnectionFormButton" type="button">Incluir</button>
+                        <button id="editSubscriberConnectionFormButton" type="button">Alterar</button>
+                        <button id="deleteSubscriberConnectionFormButton" type="button">Excluir</button>
+                        <button id="helpSubscriberConnectionFormButton" type="button">Ajuda</button>
+                    </div>
+                </div>
+
+                <div class="generic-editor-grid crud-form-fields">
+                    <label class="editor-field"><span>Assinante *</span><input id="subscriberConnectionSubscriberInput"></label>
+                    <label class="editor-field"><span>Tipo *</span><input id="subscriberConnectionTypeInput"></label>
+                    <label class="editor-field"><span>Codigo *</span><input id="subscriberConnectionCodeInput"></label>
+                    <label class="editor-field"><span>Nome *</span><input id="subscriberConnectionNameInput"></label>
+                    <label class="editor-field subscriber-connection-db-field"><span>Host</span><input id="subscriberConnectionHostInput"></label>
+                    <label class="editor-field subscriber-connection-db-field"><span>Porta</span><input id="subscriberConnectionPortInput"></label>
+                    <label class="editor-field subscriber-connection-db-field"><span>Banco</span><input id="subscriberConnectionDatabaseNameInput"></label>
+                    <label class="editor-field"><span>Schema</span><input id="subscriberConnectionSchemaNameInput"></label>
+                    <label class="editor-field subscriber-connection-db-field"><span>Usuario</span><input id="subscriberConnectionUsernameInput"></label>
+                    <label class="editor-field subscriber-connection-db-field"><span>Senha</span><input id="subscriberConnectionPasswordInput"></label>
+                    <label class="editor-field subscriber-connection-api-field full"><span>Base URL da API</span><input id="subscriberConnectionApiBaseUrlInput"></label>
+                    <label class="editor-field"><span>Ativa</span><input id="subscriberConnectionActiveInput"></label>
+                    <label class="editor-field"><span>Vigencia inicial *</span><input id="subscriberConnectionValidFromInput"></label>
+                    <label class="editor-field"><span>Vigencia final</span><input id="subscriberConnectionValidUntilInput"></label>
+                </div>
+
+                <div class="crud-appbar form-footer-appbar">
+                    <span id="subscriberConnectionFormModeMessage" class="crud-mode-message">Modo consulta.</span>
+                    <div class="button-row wrap">
+                        <button id="confirmSubscriberConnectionFormButton" type="submit">Confirmar</button>
+                        <button id="cancelSubscriberConnectionFormButton" type="button">Cancelar</button>
+                    </div>
+                </div>
+            </form>
+        </main>
+    </div>
+    <div id="notification"></div>
+    <script src="./kendo-license.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>

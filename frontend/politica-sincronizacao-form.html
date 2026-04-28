@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Formulario de Politica | Motor de Condicoes e Resultados</title>
+    <link rel="stylesheet" href="./vendor/kendo/styles/bootstrap-urban.css">
+    <link rel="stylesheet" href="./vendor/kendo/styles/font-icons/index.css">
+    <link rel="stylesheet" href="./styles.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.all.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.licensing.min.js"></script>
+</head>
+<body data-page="sync-policy-form">
+    <div class="page-shell">
+        <section class="page-switcher">
+            <a class="app-link-button subtle" data-app-link="sync" href="./sincronizacao.html">Sincronizacao</a>
+            <a class="app-link-button subtle" data-app-link="sync-policies" href="./politicas-sincronizacao.html">Politicas</a>
+            <span id="synchronizationPolicyFormTitle" class="page-switcher-current">Politica</span>
+        </section>
+        <div id="apiRequestErrorBanner" class="api-error-banner is-hidden" role="alert"></div>
+        <main class="workspace-card">
+            <form id="synchronizationPolicyForm" class="generic-editor-form panel-subsection standalone-panel">
+                <div class="crud-appbar form-header-appbar">
+                    <div>
+                        <h2 id="synchronizationPolicyFormHeading">Politica de sincronizacao</h2>
+                        <p>Use Incluir ou Alterar para liberar os campos do formulario.</p>
+                    </div>
+                    <div class="button-row wrap">
+                        <button id="includeSynchronizationPolicyFormButton" type="button">Incluir</button>
+                        <button id="editSynchronizationPolicyFormButton" type="button">Alterar</button>
+                        <button id="deleteSynchronizationPolicyFormButton" type="button">Excluir</button>
+                        <button id="helpSynchronizationPolicyFormButton" type="button">Ajuda</button>
+                    </div>
+                </div>
+
+                <div class="generic-editor-grid crud-form-fields">
+                    <label class="editor-field"><span>Tabela alvo *</span><input id="syncPolicyTargetTableInput"></label>
+                    <label class="editor-field"><span>Politica *</span><input id="syncPolicyModeInput"></label>
+                    <label class="editor-field"><span>Assinante</span><input id="syncPolicySubscriberInput"></label>
+                    <label class="editor-field"><span>Grupo</span><input id="syncPolicyParameterGroupInput"></label>
+                    <label class="editor-field"><span>Tipo do parametro</span><input id="syncPolicyParameterTypeInput"></label>
+                    <label class="editor-field"><span>Parametro</span><input id="syncPolicyParameterInput"></label>
+                    <label class="editor-field"><span>Exige aceite</span><input id="syncPolicyRequiresAcceptanceInput"></label>
+                    <label class="editor-field"><span>Obrigatoria</span><input id="syncPolicyMandatoryInput"></label>
+                    <label class="editor-field"><span>Ativa</span><input id="syncPolicyActiveInput"></label>
+                    <label class="editor-field"><span>Vigencia inicial *</span><input id="syncPolicyValidFromInput"></label>
+                    <label class="editor-field"><span>Vigencia final</span><input id="syncPolicyValidUntilInput"></label>
+                    <label class="editor-field full"><span>Descricao</span><textarea id="syncPolicyDescriptionInput"></textarea></label>
+                </div>
+
+                <div class="crud-appbar form-footer-appbar">
+                    <span id="synchronizationPolicyFormModeMessage" class="crud-mode-message">Modo consulta.</span>
+                    <div class="button-row wrap">
+                        <button id="confirmSynchronizationPolicyFormButton" type="submit">Confirmar</button>
+                        <button id="cancelSynchronizationPolicyFormButton" type="button">Cancelar</button>
+                    </div>
+                </div>
+            </form>
+        </main>
+    </div>
+    <div id="notification"></div>
+    <script src="./kendo-license.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>

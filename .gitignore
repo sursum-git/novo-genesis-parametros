@@ -1,0 +1,22 @@
+node_modules/
+dist/
+playwright-report/
+test-results/
+
+# Local caches and generated dependency content
+.composer/
+backend/vendor/
+
+# Kendo UI source package/extras kept locally, not versioned
+VSExtensions/
+apptemplates/
+examples/
+js/
+license-agreements/
+mjs/
+src/
+styles/
+typescript/
+vsdoc/
+changelog.html
+telerik-license.txt

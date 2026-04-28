@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Avaliacao | Motor de Condicoes e Resultados</title>
+    <link rel="stylesheet" href="./vendor/kendo/styles/bootstrap-urban.css">
+    <link rel="stylesheet" href="./vendor/kendo/styles/font-icons/index.css">
+    <link rel="stylesheet" href="./styles.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.all.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.licensing.min.js"></script>
+</head>
+<body data-page="evaluation">
+    <div class="page-shell">
+        <section class="page-switcher">
+            <a class="app-link-button subtle" data-app-link="parameters" href="./parametros.html">Parametros</a>
+            <span class="page-switcher-current">Avaliacao</span>
+        </section>
+        <div id="apiRequestErrorBanner" class="api-error-banner is-hidden" role="alert"></div>
+        <main class="workspace-card">
+            <section class="parameter-bar">
+                <div class="parameter-selector-block">
+                    <label class="field-block compact">
+                        <span>Parametro ativo</span>
+                        <input id="parameterSelector">
+                    </label>
+                    <label class="parameter-toggle">
+                        <input id="showDeactivatedParametersInput" type="checkbox">
+                        <span>Mostrar parametros desativados no combo</span>
+                    </label>
+                    <p id="parameterContextMessage" class="parameter-context-message"></p>
+                </div>
+                <div class="button-row wrap">
+                    <a class="app-link-button subtle" data-app-link="rules" href="./regras.html">Regras</a>
+                    <a class="app-link-button subtle" data-app-link="parameters" href="./parametros.html">Voltar ao parametro</a>
+                </div>
+            </section>
+
+            <div class="evaluate-layout">
+                <div class="panel-subsection">
+                    <div class="panel-head">
+                        <div>
+                            <h2>Preencher condicoes</h2>
+                            <p>Os campos abaixo sao montados dinamicamente a partir do parametro selecionado.</p>
+                        </div>
+                    </div>
+
+                    <form id="evaluationForm" class="dynamic-form"></form>
+
+                    <div class="form-actions">
+                        <button id="runEvaluationButton" type="button">Avaliar resultado</button>
+                        <button id="clearEvaluationButton" type="button">Limpar</button>
+                    </div>
+                </div>
+
+                <div class="panel-subsection result-panel">
+                    <div class="panel-head">
+                        <div>
+                            <h2>Resultado apontado</h2>
+                            <p>O motor procura a regra ativa mais prioritaria que satisfaz os criterios informados.</p>
+                        </div>
+                    </div>
+
+                    <div id="evaluationEmptyState" class="empty-state">
+                        Selecione um parametro, preencha as condicoes e execute a avaliacao para ver o resultado aqui.
+                    </div>
+
+                    <article id="evaluationResultCard" class="result-card is-hidden">
+                        <span id="resultStatusPill" class="status-pill ok"></span>
+                        <h3 id="resultOutcomeName"></h3>
+                        <p id="resultMessage"></p>
+
+                        <dl class="result-meta">
+                            <div>
+                                <dt>Codigo</dt>
+                                <dd id="resultOutcomeCode">-</dd>
+                            </div>
+                            <div>
+                                <dt>Regra</dt>
+                                <dd id="resultRuleName">-</dd>
+                            </div>
+                            <div>
+                                <dt>Data</dt>
+                                <dd id="resultMatchedAt">-</dd>
+                            </div>
+                        </dl>
+
+                        <div class="result-output-section">
+                            <h4>Valores de saida</h4>
+                            <div id="resultOutputValuesEmpty" class="mini-empty-state">Nenhum valor de saida foi retornado.</div>
+                            <div id="resultOutputValuesList" class="result-output-list"></div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button id="showRuleLookupAuditButton" type="button">Ver log da busca</button>
+                        </div>
+                    </article>
+                </div>
+            </div>
+
+            <section class="panel-subsection">
+                <div class="panel-head">
+                    <div>
+                        <h2>Historico recente</h2>
+                        <p>As avaliacoes resolvidas ficam registradas dentro do parametro selecionado.</p>
+                    </div>
+                </div>
+                <div id="evaluationHistoryGrid"></div>
+            </section>
+        </main>
+    </div>
+
+    <div id="ruleLookupWindow" style="display: none;">
+        <div class="panel-head">
+            <div>
+                <h3 id="ruleLookupWindowTitle">Selecionar regra</h3>
+                <p id="ruleLookupWindowSubtitle">Escolha uma regra do parametro referenciado para preencher o campo.</p>
+            </div>
+        </div>
+
+        <div class="rule-filter-bar lookup-filter-bar">
+            <label class="field-block compact rule-filter-field">
+                <span>Buscar regra</span>
+                <input id="ruleLookupSearchInput">
+            </label>
+            <div class="button-row wrap">
+                <button id="clearRuleLookupSearchButton" type="button">Limpar busca</button>
+            </div>
+        </div>
+
+        <div id="ruleLookupGrid"></div>
+
+        <div class="window-actions">
+            <button id="cancelRuleLookupButton" type="button">Cancelar</button>
+            <button id="confirmRuleLookupButton" type="button">Selecionar regra</button>
+        </div>
+    </div>
+
+    <div id="notification"></div>
+    <script src="./kendo-license.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>

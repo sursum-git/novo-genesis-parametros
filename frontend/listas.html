@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Listas Reutilizaveis | Motor de Condicoes e Resultados</title>
+    <link rel="stylesheet" href="./vendor/kendo/styles/bootstrap-urban.css">
+    <link rel="stylesheet" href="./vendor/kendo/styles/font-icons/index.css">
+    <link rel="stylesheet" href="./styles.css">
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.all.min.js"></script>
+    <script src="./vendor/kendo/js/kendo.licensing.min.js"></script>
+</head>
+<body data-page="option-list">
+    <div class="page-shell">
+        <section class="page-switcher">
+            <a class="app-link-button subtle" data-app-link="home" href="./index.html">Cadastros gerais</a>
+            <span class="page-switcher-current">Listas reutilizaveis</span>
+        </section>
+        <div id="apiRequestErrorBanner" class="api-error-banner is-hidden" role="alert"></div>
+        <main class="workspace-card">
+            <section class="panel-subsection standalone-panel">
+                <div class="panel-head">
+                    <div>
+                        <h2>Listas reutilizaveis</h2>
+                        <p>Listas globais usadas por condicoes e campos de resultado.</p>
+                    </div>
+                    <div class="button-row wrap">
+                        <button id="newOptionListButton" type="button">Incluir</button>
+                        <button id="editOptionListButton" type="button">Alterar</button>
+                        <button id="deleteOptionListButton" type="button">Excluir</button>
+                        <button id="manageOptionListItemsButton" type="button">Itens</button>
+                    </div>
+                </div>
+                <div id="optionListsGrid"></div>
+            </section>
+        </main>
+    </div>
+    <div id="notification"></div>
+    <script src="./kendo-license.js"></script>
+    <script src="./app.js"></script>
+</body>
+</html>
