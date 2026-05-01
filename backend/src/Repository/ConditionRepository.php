@@ -54,4 +54,47 @@ class ConditionRepository extends ServiceEntityRepository
     {
         return $this->count(['dataSource' => $dataSource]) > 0;
     }
+
+    /**
+     * @return array<int, Condition>
+     */
+    public function findCollectionPage(?Parameter $parameter, int $offset, int $limit): array
+    {
+        $queryBuilder = $this->createOrderedQueryBuilder();
+        if ($parameter instanceof Parameter) {
+            $queryBuilder
+                ->andWhere('condition.parameter = :parameter')
+                ->setParameter('parameter', $parameter);
+        }
+
+        return $queryBuilder
+            ->setFirstResult($offset)
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function countCollection(?Parameter $parameter): int
+    {
+        $queryBuilder = $this->createQueryBuilder('condition')
+            ->select('COUNT(condition.id)');
+
+        if ($parameter instanceof Parameter) {
+            $queryBuilder
+                ->andWhere('condition.parameter = :parameter')
+                ->setParameter('parameter', $parameter);
+        }
+
+        return (int) $queryBuilder
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    private function createOrderedQueryBuilder()
+    {
+        return $this->createQueryBuilder('condition')
+            ->orderBy('condition.name', 'ASC')
+            ->addOrderBy('condition.code', 'ASC')
+            ->addOrderBy('condition.id', 'ASC');
+    }
 }

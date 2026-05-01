@@ -10,9 +10,11 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\QueryParameter;
 use App\Enum\ConditionFieldType;
 use App\Enum\FieldSourceType;
 use App\Repository\ConditionRepository;
+use App\State\ConditionCollectionProvider;
 use App\State\ConditionDeleteProcessor;
 use App\State\ConditionPersistProcessor;
 use App\Validation\ConditionMessages;
@@ -25,7 +27,21 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 #[UniqueEntity(fields: ['parameter', 'code'], errorPath: 'code', message: ConditionMessages::UNIQUE_CODE)]
 #[ORM\Entity(repositoryClass: ConditionRepository::class)]
 #[ApiResource(
-    operations: [new GetCollection(), new Get(), new Post(processor: ConditionPersistProcessor::class), new Patch(processor: ConditionPersistProcessor::class), new Delete(processor: ConditionDeleteProcessor::class)],
+    operations: [
+        new GetCollection(
+            provider: ConditionCollectionProvider::class,
+            parameters: [
+                'parameterId' => new QueryParameter(
+                    schema: ['type' => 'integer', 'minimum' => 1],
+                    description: 'Filtra as condicoes pelo parametro informado.'
+                ),
+            ]
+        ),
+        new Get(),
+        new Post(processor: ConditionPersistProcessor::class),
+        new Patch(processor: ConditionPersistProcessor::class),
+        new Delete(processor: ConditionDeleteProcessor::class),
+    ],
     normalizationContext: ['groups' => ['condition:read']],
     denormalizationContext: ['groups' => ['condition:write']]
 )]

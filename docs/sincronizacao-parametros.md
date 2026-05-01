@@ -312,3 +312,29 @@ O comando faz o fluxo completo:
 5. Se exigir aceite, assinante chama `/accept` ou `/reject`.
 6. Assinante aplica localmente a pendencia.
 7. Assinante informa `/applied` ou `/error` ao centralizador.
+
+## 9. Parametros locais do assinante
+
+Para evitar colisao entre parametros enviados pelo centralizador e parametros criados diretamente no banco do assinante, configure o ambiente do assinante com:
+
+```http
+POST /api/system_settings
+Content-Type: application/json
+
+{
+  "code": "PARAMETER_DATABASE_ROLE",
+  "name": "Papel do banco de parametros",
+  "value": "subscriber",
+  "description": "Exige que parametros locais do assinante comecem com _."
+}
+```
+
+Com `PARAMETER_DATABASE_ROLE=subscriber`, qualquer parametro criado manualmente via API deve ter `code` iniciado por `_`, por exemplo `_ICMS_CLIENTE`. Parametros recebidos por sincronizacao continuam podendo manter o codigo original do centralizador, porque a aplicacao de pendencias grava diretamente os objetos sincronizados.
+
+Enquanto o modulo core de autenticacao/permissoes nao estiver integrado, existe um mock temporario para suporte. Chamadas com o header abaixo podem criar parametros sem `_` mesmo no banco do assinante:
+
+```http
+X-Mock-User: tadeu.parreiras
+```
+
+Depois da integracao com o core, esse mock deve ser substituido por uma permissao real do usuario autenticado.

@@ -33,6 +33,7 @@ use App\Service\FiscalDatabaseTenantProvider;
 use App\Service\LocalTenantProvider;
 use App\Service\SystemSettingReader;
 use App\Service\TenantSourceModeResolver;
+use App\Validation\ParameterMessages;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Tools\DsnParser;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -67,6 +68,117 @@ final class DecisionEngineApiTest extends FunctionalApiTestCase
             $this->getIriFromResource($parameterGroup),
             $this->client->getResponse()->toArray(false)['parameterGroup']['@id'] ?? null
         );
+    }
+
+    public function testListParametersSupportsPaginationAndDeactivatedFilter(): void
+    {
+        for ($index = 1; $index <= 12; $index++) {
+            $this->createParameter('Parametro paginado ' . $index);
+        }
+
+        $deactivated = $this->createParameter('Parametro desativado');
+        $deactivated->setDeactivationDate(new \DateTimeImmutable('yesterday'));
+        $this->entityManager->flush();
+
+        $this->client->request('GET', '/api/parameters?itemsPerPage=10');
+        self::assertResponseIsSuccessful();
+        $payload = $this->client->getResponse()->toArray(false);
+        self::assertSame(12, $payload['totalItems'] ?? null);
+        self::assertCount(10, $payload['member'] ?? []);
+
+        $this->client->request('GET', '/api/parameters?page=2&itemsPerPage=10');
+        self::assertResponseIsSuccessful();
+        $payload = $this->client->getResponse()->toArray(false);
+        self::assertSame(12, $payload['totalItems'] ?? null);
+        self::assertCount(2, $payload['member'] ?? []);
+
+        $this->client->request('GET', '/api/parameters?includeDeactivated=true&itemsPerPage=20');
+        self::assertResponseIsSuccessful();
+        $payload = $this->client->getResponse()->toArray(false);
+        self::assertSame(13, $payload['totalItems'] ?? null);
+        self::assertCount(13, $payload['member'] ?? []);
+    }
+
+    public function testListConditionsSupportsParameterFilterAndPagination(): void
+    {
+        $parameterA = $this->createParameter('Parametro filtro A');
+        $parameterB = $this->createParameter('Parametro filtro B');
+
+        for ($index = 1; $index <= 12; $index++) {
+            $this->createCondition($parameterA, 'Condicao A ' . $index, ConditionFieldType::Text, false);
+        }
+
+        for ($index = 1; $index <= 3; $index++) {
+            $this->createCondition($parameterB, 'Condicao B ' . $index, ConditionFieldType::Text, false);
+        }
+
+        $this->client->request('GET', '/api/conditions?parameterId=' . $parameterA->getId() . '&itemsPerPage=10');
+        self::assertResponseIsSuccessful();
+        $payload = $this->client->getResponse()->toArray(false);
+        self::assertSame(12, $payload['totalItems'] ?? null);
+        self::assertCount(10, $payload['member'] ?? []);
+
+        foreach ($payload['member'] ?? [] as $item) {
+            self::assertSame($this->getIriFromResource($parameterA), $item['parameter']['@id'] ?? null);
+        }
+
+        $this->client->request('GET', '/api/conditions?parameterId=' . $parameterA->getId() . '&page=2&itemsPerPage=10');
+        self::assertResponseIsSuccessful();
+        $payload = $this->client->getResponse()->toArray(false);
+        self::assertSame(12, $payload['totalItems'] ?? null);
+        self::assertCount(2, $payload['member'] ?? []);
+    }
+
+    public function testSubscriberDatabaseRequiresUnderscoreForLocallyCreatedParameter(): void
+    {
+        $this->createSystemSetting(SystemSetting::PARAMETER_DATABASE_ROLE, 'subscriber');
+
+        $this->client->request('POST', '/api/parameters', [
+            'headers' => ['Content-Type' => 'application/json'],
+            'json' => [
+                'code' => 'ICMS_MG',
+                'name' => 'ICMS Minas Gerais',
+            ],
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame(ParameterMessages::SUBSCRIBER_LOCAL_CODE_PREFIX_REQUIRED, $this->client->getResponse()->toArray(false)['detail'] ?? null);
+
+        $this->client->request('POST', '/api/parameters', [
+            'headers' => ['Content-Type' => 'application/json'],
+            'json' => [
+                'code' => '_ICMS_CLIENTE',
+                'name' => 'ICMS especifico do cliente',
+            ],
+        ]);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertJsonContains([
+            'code' => '_ICMS_CLIENTE',
+            'name' => 'ICMS especifico do cliente',
+        ]);
+    }
+
+    public function testMockSupportUserCanCreateCentralCodeOnSubscriberDatabase(): void
+    {
+        $this->createSystemSetting(SystemSetting::PARAMETER_DATABASE_ROLE, 'subscriber');
+
+        $this->client->request('POST', '/api/parameters', [
+            'headers' => [
+                'Content-Type' => 'application/json',
+                'X-Mock-User' => 'tadeu.parreiras',
+            ],
+            'json' => [
+                'code' => 'ICMS_SUPORTE',
+                'name' => 'ICMS criado pelo suporte',
+            ],
+        ]);
+
+        self::assertResponseStatusCodeSame(201);
+        self::assertJsonContains([
+            'code' => 'ICMS_SUPORTE',
+            'name' => 'ICMS criado pelo suporte',
+        ]);
     }
 
     public function testCreateParameterStructureVersionAndRuleVersionMetadata(): void

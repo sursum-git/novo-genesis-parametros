@@ -15,5 +15,9 @@ api_platform:
         jsonproblem: ['application/problem+json']
     defaults:
         stateless: true
+        pagination_client_enabled: true
+        pagination_client_items_per_page: true
+        pagination_items_per_page: 20
+        pagination_maximum_items_per_page: 100
         cache_headers:
             vary: ['Content-Type', 'Authorization', 'Origin']

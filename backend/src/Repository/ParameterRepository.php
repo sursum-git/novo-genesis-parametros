@@ -28,4 +28,49 @@ class ParameterRepository extends ServiceEntityRepository
             ->getQuery()
             ->getSingleScalarResult() > 0;
     }
+
+    /**
+     * @return array<int, Parameter>
+     */
+    public function findCollectionPage(int $offset, int $limit, bool $includeDeactivated): array
+    {
+        $queryBuilder = $this->createOrderedQueryBuilder();
+        if (!$includeDeactivated) {
+            $queryBuilder
+                ->andWhere('parameter.deactivationDate IS NULL OR parameter.deactivationDate > :today')
+                ->setParameter('today', new \DateTimeImmutable('today'));
+        }
+
+        return $queryBuilder
+            ->setFirstResult($offset)
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
+    }
+
+    public function countCollection(bool $includeDeactivated): int
+    {
+        $queryBuilder = $this->createQueryBuilder('parameter')
+            ->select('COUNT(parameter.id)');
+
+        if (!$includeDeactivated) {
+            $queryBuilder
+                ->andWhere('parameter.deactivationDate IS NULL OR parameter.deactivationDate > :today')
+                ->setParameter('today', new \DateTimeImmutable('today'));
+        }
+
+        return (int) $queryBuilder
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    private function createOrderedQueryBuilder()
+    {
+        return $this->createQueryBuilder('parameter')
+            ->leftJoin('parameter.parameterGroup', 'parameterGroup')
+            ->addSelect('parameterGroup')
+            ->orderBy('parameter.name', 'ASC')
+            ->addOrderBy('parameter.code', 'ASC')
+            ->addOrderBy('parameter.id', 'ASC');
+    }
 }

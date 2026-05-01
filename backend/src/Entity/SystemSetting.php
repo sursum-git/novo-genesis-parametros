@@ -33,6 +33,7 @@ class SystemSetting
     public const TENANT_API_LIST_URL = 'TENANT_API_LIST_URL';
     public const TENANT_API_FIND_URL = 'TENANT_API_FIND_URL';
     public const TENANT_API_HEADERS = 'TENANT_API_HEADERS';
+    public const PARAMETER_DATABASE_ROLE = 'PARAMETER_DATABASE_ROLE';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

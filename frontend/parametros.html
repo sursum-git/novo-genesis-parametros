@@ -22,44 +22,22 @@
         <div id="apiRequestErrorBanner" class="api-error-banner is-hidden" role="alert"></div>
 
         <main class="workspace-card">
-            <section class="parameter-bar">
-                <div class="parameter-selector-block">
-                    <label class="field-block compact">
-                        <span>Parametro ativo</span>
-                        <input id="parameterSelector">
-                    </label>
-                    <label class="parameter-toggle">
-                        <input id="showDeactivatedParametersInput" type="checkbox">
-                        <span>Mostrar parametros desativados no combo</span>
-                    </label>
-                    <p id="parameterContextMessage" class="parameter-context-message">
-                        Selecione ou cadastre um parametro para acessar os cadastros relacionados.
-                    </p>
-                </div>
-
-                <div class="button-row wrap">
-                    <a class="app-link-button subtle" data-app-link="conditions" href="./condicoes.html">Condicoes</a>
-                    <a class="app-link-button subtle" data-app-link="result-fields" href="./campos-resultado.html">Campos de resultado</a>
-                    <a class="app-link-button subtle" data-app-link="outcomes" href="./resultados.html">Combinacoes</a>
-                    <a class="app-link-button subtle" data-app-link="validation-rules" href="./validacoes.html">Validacoes</a>
-                    <a class="app-link-button subtle" data-app-link="rules" href="./regras.html">Regras</a>
-                    <a class="app-link-button subtle" data-app-link="evaluation" href="./avaliacao.html">Avaliacao</a>
-                    <a class="app-link-button subtle" data-app-link="integration" href="./integracao.html">Integracao</a>
-                    <button id="copyParameterButton" type="button">Copiar parametro</button>
-                    <button id="refreshDataButton" type="button">Atualizar dados</button>
-                </div>
-            </section>
-
             <section class="panel-subsection standalone-panel">
                 <div class="panel-head">
                     <div>
                         <h2>Parametros</h2>
-                        <p>Cadastre os contextos que isolam condicoes, resultados, regras e avaliacoes.</p>
+                        <p>Cadastre os parametros nesta tela e use a coluna de cadastros vinculados para acessar condicoes, resultados, regras, avaliacao e integracao.</p>
                     </div>
                     <div class="button-row wrap">
+                        <label class="parameter-toggle">
+                            <input id="showDeactivatedParametersInput" type="checkbox">
+                            <span>Mostrar desativados</span>
+                        </label>
                         <button id="newParameterButton" type="button">Incluir</button>
                         <button id="editParameterButton" type="button">Alterar</button>
                         <button id="deleteParameterButton" type="button">Excluir</button>
+                        <button id="copyParameterButton" type="button">Copiar</button>
+                        <button id="refreshDataButton" type="button">Atualizar</button>
                     </div>
                 </div>
 

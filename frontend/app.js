@@ -2,6 +2,8 @@ const RUNTIME_MODE_STORAGE_KEY = "decision-engine-runtime-mode";
 const API_BASE_URL_STORAGE_KEY = "decision-engine-api-base-url";
 const ACTIVE_PARAMETER_STORAGE_KEY = "decision-engine-active-parameter-id";
 const SHOW_DEACTIVATED_PARAMETERS_STORAGE_KEY = "decision-engine-show-deactivated-parameters";
+const MOCK_CURRENT_USER_STORAGE_KEY = "decision-engine-mock-current-user";
+const MOCK_CURRENT_SUBSCRIBER_STORAGE_KEY = "decision-engine-mock-current-subscriber";
 const MOCK_STORE_STORAGE_KEY = "decision-engine-mock-store-v2";
 const RULE_LOOKUP_CACHE_SETTING_CODE = "RULE_LOOKUP_CACHE_ENABLED";
 const TENANT_SOURCE_MODE_SETTING_CODE = "TENANT_SOURCE_MODE";
@@ -11,7 +13,18 @@ const TENANT_FISCAL_DB_PASSWORD_SETTING_CODE = "TENANT_FISCAL_DB_PASSWORD";
 const TENANT_API_LIST_URL_SETTING_CODE = "TENANT_API_LIST_URL";
 const TENANT_API_FIND_URL_SETTING_CODE = "TENANT_API_FIND_URL";
 const TENANT_API_HEADERS_SETTING_CODE = "TENANT_API_HEADERS";
-
+const PARAMETER_CHILD_CATALOGS = [
+    { value: "conditions", label: "Condicoes", path: "condicoes.html" },
+    { value: "result-fields", label: "Campos de resultado", path: "campos-resultado.html" },
+    { value: "outcomes", label: "Combinacoes", path: "resultados.html" },
+    { value: "validation-rules", label: "Validacoes", path: "validacoes.html" },
+    { value: "rules", label: "Regras", path: "regras.html" },
+    { value: "evaluation", label: "Avaliacao", path: "avaliacao.html" },
+    { value: "integration", label: "Integracao", path: "integracao.html" },
+];
+const MOCK_USER_OPTIONS = [
+    { value: "tadeu.parreiras", label: "tadeu.parreiras" },
+];
 const runtimeConfig = (() => {
     const params = new URLSearchParams(window.location.search);
     const requestedMode = params.get("api");
@@ -156,6 +169,31 @@ function detectPageMode() {
     return page || ($("#parameterSelector").length ? "parameter" : "home");
 }
 
+function getCurrentPageMode() {
+    const detectedPage = detectPageMode();
+    if (detectedPage) {
+        return detectedPage;
+    }
+
+    return state && state.page ? state.page : "home";
+}
+
+function getCurrentPagePath() {
+    if (typeof window === "undefined" || !window.location) {
+        return "";
+    }
+
+    return String(window.location.pathname || "").toLowerCase();
+}
+
+function isParameterCatalogPage(pageMode = getCurrentPageMode(), pagePath = getCurrentPagePath()) {
+    return ["parameter", "parameter-form", "parameter-group", "parameter-group-form"].includes(pageMode)
+        || pagePath.endsWith("/parametros.html")
+        || pagePath.endsWith("/parametro-form.html")
+        || pagePath.endsWith("/grupos-parametros.html")
+        || pagePath.endsWith("/grupo-parametro-form.html");
+}
+
 function readStoredBoolean(key, fallbackValue) {
     try {
         const storedValue = window.localStorage.getItem(key);
@@ -213,6 +251,8 @@ const state = {
     parameterCopyContext: null,
     ruleLookupContext: null,
     crudForms: {},
+    globalLoadingDepth: 0,
+    remoteGridSignatures: {},
 };
 
 const CRUD_FORM_PAGES = {
@@ -437,6 +477,8 @@ const GENERAL_CRUD_PAGES = {
 
 $(async function bootstrap() {
     try {
+        state.page = getCurrentPageMode();
+        ensureGlobalLoadingOverlay();
         state.api = runtimeConfig.mode === "api" ? createRestApi(runtimeConfig.apiBaseUrl) : createMockApi();
 
         initNotification();
@@ -447,7 +489,7 @@ $(async function bootstrap() {
         state.tabStrip = initWorkspaceTabs();
         syncAppLinks();
 
-        await refreshAllData();
+        await withGlobalPageLoading("Carregando dados da tela. Aguarde.", () => refreshAllData());
         restoreSavedParameterSelection();
         renderApplication();
         initializeGeneralCrudFormPages();
@@ -566,6 +608,15 @@ function buildPageUrl(pathname, hash) {
 }
 
 function initWidgets() {
+    if (state.page === "home") {
+        initHomeWidgets();
+    }
+
+    if (state.page === "parameter") {
+        initParameterPageWidgets();
+        return;
+    }
+
     $("#parameterSelector").kendoDropDownList({
         optionLabel: "Selecione um parametro",
         dataTextField: "name",
@@ -746,7 +797,60 @@ function initWidgets() {
     }
 }
 
+function initHomeWidgets() {
+    const userSelector = $("#mockUserSelector");
+    if (userSelector.length) {
+        userSelector.kendoDropDownList({
+            dataTextField: "label",
+            dataValueField: "value",
+            dataSource: MOCK_USER_OPTIONS,
+            change: () => persistMockSelection(MOCK_CURRENT_USER_STORAGE_KEY, getWidgetValue("mockUserSelector")),
+        });
+    }
+
+    const subscriberSelector = $("#mockSubscriberSelector");
+    if (subscriberSelector.length) {
+        subscriberSelector.kendoDropDownList({
+            optionLabel: "Sem assinante",
+            dataTextField: "label",
+            dataValueField: "value",
+            dataSource: [],
+            change: () => persistMockSelection(MOCK_CURRENT_SUBSCRIBER_STORAGE_KEY, getWidgetValue("mockSubscriberSelector")),
+        });
+    }
+}
+
+function initParameterPageWidgets() {
+    if ($("#showDeactivatedParametersInput").length) {
+        const checkbox = $("#showDeactivatedParametersInput");
+        checkbox.prop("checked", Boolean(state.parameterFilters.showDeactivated));
+        checkbox.on("change", () => {
+            setShowDeactivatedParameters(checkbox.is(":checked"));
+        });
+    }
+
+    bindButton("#newParameterButton", () => navigateToGeneralCrudForm("parameter"));
+    bindButton("#editParameterButton", () => {
+        const parameter = requireSelectedGridItem("parametersGrid", "Selecione um parametro para alterar.");
+        if (!parameter) {
+            return;
+        }
+
+        return navigateToGeneralCrudForm("parameter", parameter);
+    });
+    bindButton("#deleteParameterButton", () => deleteParameter(requireSelectedGridItem("parametersGrid", "Selecione um parametro para excluir.")));
+    bindButton("#copyParameterButton", () => openParameterCopyWizard());
+    bindButton("#refreshDataButton", async () => {
+        await refreshAndRender("Dados atualizados.");
+    }, { icon: "reload" });
+}
+
 function initWindows() {
+    if (state.page === "parameter") {
+        initParameterPageWindows();
+        return;
+    }
+
     $("#genericEditorWindow").kendoWindow({
         modal: true,
         visible: false,
@@ -973,7 +1077,29 @@ function initWindows() {
     });
 }
 
+function initParameterPageWindows() {
+    $("#parameterCopyWindow").kendoWindow({
+        modal: true,
+        visible: false,
+        width: 1120,
+        title: "Assistente de copia de parametro",
+        actions: ["Close"],
+    });
+
+    state.windows.parameterCopy = $("#parameterCopyWindow").data("kendoWindow");
+
+    bindButton("#cancelParameterCopyButton", () => closeParameterCopyWizard());
+    bindButton("#backParameterCopyButton", () => moveParameterCopyWizard(-1));
+    bindButton("#nextParameterCopyButton", () => moveParameterCopyWizard(1), { themeColor: "primary" });
+    bindButton("#finishParameterCopyButton", () => finishParameterCopyWizard(), { themeColor: "primary", icon: "copy" });
+}
+
 function initGrids() {
+    if (state.page === "parameter") {
+        initParameterPageGrids();
+        return;
+    }
+
     createReadOnlyGrid("subscribersGrid", [
         { field: "code", title: "Codigo", width: 150 },
         { field: "name", title: "Assinante", width: 240 },
@@ -1029,10 +1155,11 @@ function initGrids() {
         { field: "parameterType", title: "Tipo", width: 130, template: (item) => htmlEncode(item.parameterType || "-") },
         { title: "Cache", width: 100, template: (item) => item.ruleLookupCacheEnabled === false ? "Inativo" : "Ativo" },
         { title: "Desativacao", width: 150, template: (item) => htmlEncode(formatDate(item.deactivationDate)) },
+        { title: "Cadastros vinculados", width: 220, sortable: false, template: (item) => buildParameterChildCatalogMenu(item) },
         { field: "description", title: "Descricao", template: (item) => htmlEncode(item.description || "-") },
-    ], "Nenhum parametro cadastrado.", { height: 420, pageSize: 10, onDoubleClick: (item) => navigateToGeneralCrudForm("parameter", item) });
+    ], "Nenhum parametro cadastrado.", { height: 420, pageSize: 10, onDoubleClick: (item) => navigateToGeneralCrudForm("parameter", item), onDataBound: bindParameterGridChildMenus });
 
-    createReadOnlyGrid("conditionsGrid", [
+    (state.page === "condition" ? createRemoteReadOnlyGrid : createReadOnlyGrid)("conditionsGrid", [
         { field: "code", title: "Codigo", width: 130 },
         { field: "name", title: "Nome", width: 180 },
         { title: "Tipo", width: 110, template: (item) => htmlEncode(getFieldTypeLabel(item.fieldType)) },
@@ -1042,7 +1169,16 @@ function initGrids() {
         { title: "Peso", width: 90, template: (item) => htmlEncode(String(readInteger(item.weight, 0))) },
         { title: "Preenchimento obrigatorio", width: 170, template: (item) => item.required ? "Sim" : "Nao" },
         { field: "description", title: "Descricao", template: (item) => htmlEncode(item.description || "-") },
-    ], "Nenhuma condicao cadastrada.", { height: 360, onDoubleClick: (item) => state.page === "condition" ? navigateToGeneralCrudForm("condition", item) : openConditionEditor(item) });
+    ], "Nenhuma condicao cadastrada.", {
+        height: 360,
+        pageSize: 10,
+        onDoubleClick: (item) => state.page === "condition" ? navigateToGeneralCrudForm("condition", item) : openConditionEditor(item),
+        readPage: ({ page, pageSize }) => state.api.listConditionsPage({
+            page,
+            itemsPerPage: pageSize,
+            parameterId: state.currentParameterId,
+        }),
+    });
 
     createReadOnlyGrid("optionListsGrid", [
         { field: "code", title: "Codigo", width: 140 },
@@ -1128,6 +1264,29 @@ function initGrids() {
     ], "Nenhum item cadastrado nesta lista.", { height: 360, onDoubleClick: (item) => state.page === "option-list-item" ? navigateToGeneralCrudForm("optionListItem", item) : openOptionListItemEditor(item) });
 }
 
+function initParameterPageGrids() {
+    createRemoteReadOnlyGrid("parametersGrid", [
+        { field: "code", title: "Codigo", width: 150 },
+        { field: "name", title: "Parametro", width: 240 },
+        { title: "Grupo", width: 190, template: (item) => htmlEncode(resolveParameterGroupLabel(item)) },
+        { field: "parameterType", title: "Tipo", width: 130, template: (item) => htmlEncode(item.parameterType || "-") },
+        { title: "Cache", width: 100, template: (item) => item.ruleLookupCacheEnabled === false ? "Inativo" : "Ativo" },
+        { title: "Desativacao", width: 150, template: (item) => htmlEncode(formatDate(item.deactivationDate)) },
+        { title: "Cadastros vinculados", width: 220, sortable: false, template: (item) => buildParameterChildCatalogMenu(item) },
+        { field: "description", title: "Descricao", template: (item) => htmlEncode(item.description || "-") },
+    ], "Nenhum parametro cadastrado.", {
+        height: 420,
+        pageSize: 10,
+        onDoubleClick: (item) => navigateToGeneralCrudForm("parameter", item),
+        onDataBound: bindParameterGridChildMenus,
+        readPage: ({ page, pageSize }) => state.api.listParametersPage({
+            page,
+            itemsPerPage: pageSize,
+            includeDeactivated: state.parameterFilters.showDeactivated,
+        }),
+    });
+}
+
 function createReadOnlyGrid(elementId, columns, emptyMessage, options = {}) {
     if (!document.getElementById(elementId)) {
         return;
@@ -1143,6 +1302,80 @@ function createReadOnlyGrid(elementId, columns, emptyMessage, options = {}) {
         resizable: true,
         selectable: "row",
         noRecords: { template: emptyMessage },
+        dataBound: () => {
+            if (typeof options.onDataBound === "function") {
+                options.onDataBound();
+            }
+        },
+        columns,
+    });
+
+    const grid = $("#" + elementId).data("kendoGrid");
+    if (options.onDoubleClick) {
+        grid.tbody.on("dblclick", "tr", function handleGridDoubleClick() {
+            const item = grid.dataItem(this);
+            if (!item) {
+                return;
+            }
+
+            options.onDoubleClick(item.toJSON ? item.toJSON() : item);
+        });
+    }
+
+    state.dataSources[elementId] = dataSource;
+    state.grids[elementId] = grid;
+}
+
+function createRemoteReadOnlyGrid(elementId, columns, emptyMessage, options = {}) {
+    if (!document.getElementById(elementId)) {
+        return;
+    }
+
+    const pageSize = options.pageSize || 10;
+    const dataSource = new kendo.data.DataSource({
+        transport: {
+            read: async (transportOptions) => {
+                try {
+                    const result = await options.readPage({
+                        page: transportOptions.data.page || 1,
+                        pageSize: transportOptions.data.pageSize || pageSize,
+                    });
+
+                    transportOptions.success({
+                        items: (result && result.items) || [],
+                        total: (result && result.totalItems) || 0,
+                    });
+                } catch (error) {
+                    transportOptions.error(error);
+                }
+            },
+        },
+        schema: {
+            data: "items",
+            total: "total",
+        },
+        serverPaging: true,
+        pageSize,
+    });
+
+    $("#" + elementId).kendoGrid({
+        dataSource,
+        autoBind: false,
+        height: options.height || 360,
+        sortable: false,
+        pageable: {
+            refresh: true,
+            pageSizes: [10, 20, 50, 100],
+            buttonCount: 5,
+        },
+        resizable: true,
+        selectable: "row",
+        noRecords: { template: emptyMessage },
+        dataBound: () => {
+            if (typeof options.onDataBound === "function") {
+                options.onDataBound();
+            }
+        },
         columns,
     });
 
@@ -1310,6 +1543,11 @@ function restoreSavedParameterSelection() {
         console.warn(error);
     }
 
+    if (!state.resources.parameters.length) {
+        state.currentParameterId = savedParameterId != null ? Number(savedParameterId) : state.currentParameterId;
+        return;
+    }
+
     const availableIds = new Set(state.resources.parameters.map((item) => Number(item.id)));
     if (savedParameterId != null && availableIds.has(Number(savedParameterId))) {
         state.currentParameterId = Number(savedParameterId);
@@ -1327,6 +1565,7 @@ function setCurrentParameterId(value) {
     persistActiveParameter();
     clearEvaluationResult();
     renderApplication();
+    refreshCurrentPageRemoteGrids({ force: true, resetPage: true });
 }
 
 function persistActiveParameter() {
@@ -1357,21 +1596,158 @@ function setShowDeactivatedParameters(value) {
     persistParameterFilterPreferences();
     ensureCurrentParameterStillExists();
     renderApplication();
+    refreshCurrentPageRemoteGrids({ force: true, resetPage: true });
 }
 
 function renderApplication() {
     ensureCurrentParameterStillExists();
     sanitizeRuleFilterState();
     syncAppLinks();
+    renderHomeDashboard();
     renderParameterSelector();
     renderParameterContext();
     renderRuleFilter();
     renderAllGrids();
     renderEvaluationForm();
     refreshListItemsGrid();
+    refreshCurrentPageRemoteGrids();
+}
+
+function renderHomeDashboard() {
+    if (state.page !== "home") {
+        return;
+    }
+
+    renderHomeContextSelectors();
+    renderHomeParameterGroupSummary();
+}
+
+function renderHomeContextSelectors() {
+    const userWidget = $("#mockUserSelector").data("kendoDropDownList");
+    if (userWidget) {
+        userWidget.setDataSource(new kendo.data.DataSource({ data: MOCK_USER_OPTIONS }));
+        userWidget.value(resolveMockUserValue());
+    }
+
+    const subscriberWidget = $("#mockSubscriberSelector").data("kendoDropDownList");
+    if (subscriberWidget) {
+        const options = buildMockSubscriberOptions();
+        subscriberWidget.setDataSource(new kendo.data.DataSource({ data: options }));
+        subscriberWidget.value(resolveMockSubscriberValue(options));
+    }
+}
+
+function renderHomeParameterGroupSummary() {
+    const host = $("#parameterGroupSummary");
+    const emptyState = $("#parameterGroupSummaryEmpty");
+    if (!host.length) {
+        return;
+    }
+
+    const items = buildActiveParameterCountsByGroup();
+    host.empty();
+    emptyState.toggleClass("is-hidden", items.length > 0);
+
+    if (!items.length) {
+        return;
+    }
+
+    host.html(items.map((item) => `
+        <article class="parameter-summary-card">
+            <span>${htmlEncode(item.code || "GRUPO")}</span>
+            <strong>${htmlEncode(item.name)}</strong>
+            <b>${htmlEncode(String(item.activeCount))}</b>
+            <small>${item.activeCount === 1 ? "parametro ativo" : "parametros ativos"}</small>
+        </article>
+    `).join(""));
+}
+
+function buildActiveParameterCountsByGroup() {
+    const groups = getParameterGroups();
+    const groupMap = new Map();
+
+    groups.forEach((group) => {
+        groupMap.set(String(group.id), {
+            id: group.id,
+            code: group.code,
+            name: group.name || "Grupo sem nome",
+            activeCount: 0,
+        });
+    });
+
+    state.resources.parameters
+        .filter((parameter) => !isParameterDeactivated(parameter))
+        .forEach((parameter) => {
+            const groupId = parameter.parameterGroupId == null ? "" : String(parameter.parameterGroupId);
+            if (!groupMap.has(groupId)) {
+                groupMap.set(groupId, {
+                    id: groupId,
+                    code: groupId ? "GRUPO" : "SEM_GRUPO",
+                    name: resolveParameterGroupLabel(parameter),
+                    activeCount: 0,
+                });
+            }
+
+            groupMap.get(groupId).activeCount += 1;
+        });
+
+    return Array.from(groupMap.values())
+        .sort((left, right) => String(left.name || "").localeCompare(String(right.name || ""), "pt-BR"));
+}
+
+function buildMockSubscriberOptions() {
+    const subscribers = getSubscribers();
+    if (subscribers.length) {
+        return subscribers.map((item) => ({
+            value: "subscriber:" + item.id,
+            label: (item.code ? item.code + " | " : "") + item.name,
+        }));
+    }
+
+    return getSystemTenants().map((item) => ({
+        value: "tenant:" + item.id,
+        label: (item.customCode ? item.customCode + " | " : "") + item.name,
+    }));
+}
+
+function resolveMockUserValue() {
+    const storedValue = readLocalStorageValue(MOCK_CURRENT_USER_STORAGE_KEY);
+    return MOCK_USER_OPTIONS.some((item) => item.value === storedValue)
+        ? storedValue
+        : MOCK_USER_OPTIONS[0].value;
+}
+
+function resolveMockSubscriberValue(options) {
+    const storedValue = readLocalStorageValue(MOCK_CURRENT_SUBSCRIBER_STORAGE_KEY);
+    if (options.some((item) => item.value === storedValue)) {
+        return storedValue;
+    }
+
+    return options.length ? options[0].value : "";
+}
+
+function persistMockSelection(key, value) {
+    try {
+        window.localStorage.setItem(key, value || "");
+    } catch (error) {
+        console.warn(error);
+    }
+}
+
+function readLocalStorageValue(key) {
+    try {
+        return window.localStorage.getItem(key) || "";
+    } catch (error) {
+        console.warn(error);
+        return "";
+    }
 }
 
 function ensureCurrentParameterStillExists() {
+    if (!state.resources.parameters.length) {
+        return;
+    }
+
     const selectableParameters = getSelectableParameters();
     if (state.currentParameterId == null) {
         if (selectableParameters.length) {
@@ -1433,9 +1809,13 @@ function renderParameterContext() {
 }
 
 function renderAllGrids() {
-    setGridData("parametersGrid", getAllParameters());
+    if (state.page !== "parameter") {
+        setGridData("parametersGrid", getParameterGridItems());
+    }
     setGridData("parameterGroupsGrid", getParameterGroups());
-    setGridData("conditionsGrid", state.page === "condition" ? getGeneralCrudListItems("condition") : getConditions());
+    if (state.page !== "condition") {
+        setGridData("conditionsGrid", state.page === "condition" ? getGeneralCrudListItems("condition") : getConditions());
+    }
     setGridData("optionListsGrid", getOptionLists().map((item) => Object.assign({}, item, { itemCount: getOptionListItemsByList(item.id).length })));
     setGridData("resultFieldsGrid", state.page === "result-field" ? getGeneralCrudListItems("resultField") : getResultFields());
     setGridData("outcomesGrid", getOutcomes());
@@ -1463,6 +1843,48 @@ function setGridData(gridId, items) {
     dataSource.data(items || []);
 }
 
+function refreshCurrentPageRemoteGrids(options = {}) {
+    if (state.page === "parameter") {
+        refreshRemoteGrid("parametersGrid", options);
+        return;
+    }
+
+    if (state.page === "condition") {
+        refreshRemoteGrid("conditionsGrid", options);
+    }
+}
+
+function refreshRemoteGrid(gridId, options = {}) {
+    const grid = state.grids[gridId];
+    if (!grid || !grid.dataSource || !grid.dataSource.options || !grid.dataSource.options.serverPaging) {
+        return;
+    }
+
+    const signature = buildRemoteGridSignature(gridId);
+    if (!options.force && state.remoteGridSignatures[gridId] === signature) {
+        return;
+    }
+
+    state.remoteGridSignatures[gridId] = signature;
+    if (options.resetPage !== false) {
+        grid.dataSource.page(1);
+        return;
+    }
+
+    grid.dataSource.read();
+}
+
+function buildRemoteGridSignature(gridId) {
+    switch (gridId) {
+        case "parametersGrid":
+            return "showDeactivated:" + (state.parameterFilters.showDeactivated ? "1" : "0");
+        case "conditionsGrid":
+            return "parameter:" + String(state.currentParameterId || "");
+        default:
+            return "";
+    }
+}
+
 function refreshListItemsGrid() {
     if (state.page === "option-list-item") {
         setGridData("optionListItemsGrid", getGeneralCrudListItems("optionListItem"));
@@ -1483,6 +1905,61 @@ function getCurrentParameter() {
 
 function getAllParameters() {
     return [...state.resources.parameters].sort(compareParametersForSelector);
+}
+
+function getParameterGridItems() {
+    const items = state.parameterFilters.showDeactivated ? [...state.resources.parameters] : getSelectableParameters();
+    return items.sort(compareParametersForSelector);
+}
+
+function buildParameterChildCatalogMenu(parameter) {
+    const parameterId = Number(parameter && parameter.id);
+    const options = PARAMETER_CHILD_CATALOGS.map((item) => `<option value="${htmlEncode(item.value)}">${htmlEncode(item.label)}</option>`).join("");
+
+    return `
+        <div class="grid-inline-menu">
+            <select class="parameter-child-menu" data-parameter-id="${parameterId}">
+                <option value="">Abrir cadastro...</option>
+                ${options}
+            </select>
+        </div>
+    `;
+}
+
+function bindParameterGridChildMenus() {
+    const grid = state.grids.parametersGrid;
+    if (!grid || !grid.tbody) {
+        return;
+    }
+
+    grid.tbody.off("change.parameter-child-menu").on("change.parameter-child-menu", ".parameter-child-menu", function handleParameterChildMenuChange() {
+        const action = String($(this).val() || "");
+        const parameterId = Number($(this).attr("data-parameter-id"));
+        $(this).val("");
+
+        if (!action || !parameterId) {
+            return;
+        }
+
+        const parameter = state.resources.parameters.find((item) => Number(item.id) === parameterId);
+        if (!parameter) {
+            notify("Parametro nao encontrado para abrir o cadastro vinculado.", "warning");
+            return;
+        }
+
+        openParameterChildCatalog(action, parameter);
+    });
+}
+
+function openParameterChildCatalog(action, parameter) {
+    const target = PARAMETER_CHILD_CATALOGS.find((item) => item.value === action);
+    if (!target || !parameter) {
+        return;
+    }
+
+    state.currentParameterId = Number(parameter.id);
+    persistActiveParameter();
+    window.location.href = buildPageUrl(target.path);
 }
 
 function getParameterGroups() {
@@ -2009,71 +2486,195 @@ function requireSelectedGridItem(gridId, message) {
 }
 
 async function refreshAllData() {
-    const [
-        parameterGroups,
-        parameters,
-        conditions,
-        resultFields,
-        outcomes,
-        validationRules,
-        rules,
-        evaluations,
-        optionLists,
-        optionListItems,
-        databaseRepositories,
-        apiRepositories,
-        dataSources,
-        systemSettings,
-        systemTenants,
-        subscribers,
-        subscriberConnections,
-        synchronizationPolicies,
-        synchronizationPendings,
-    ] = await Promise.all([
-        state.api.listParameterGroups(),
-        state.api.listParameters(),
-        state.api.listConditions(),
-        state.api.listResultFields(),
-        state.api.listOutcomes(),
-        state.api.listValidationRules(),
-        state.api.listRules(),
-        state.api.listEvaluations(),
-        state.api.listOptionLists(),
-        state.api.listOptionListItems(),
-        state.api.listDatabaseRepositories(),
-        state.api.listApiRepositories(),
-        state.api.listDataSources(),
-        state.api.listSystemSettings(),
-        state.api.listSystemTenants(),
-        state.api.listSubscribers(),
-        state.api.listSubscriberConnections(),
-        state.api.listSynchronizationPolicies(),
-        state.api.listSynchronizationPendings(),
-    ]);
+    const currentPage = getCurrentPageMode();
+    const loadersByResource = buildResourceLoadersForPage(currentPage);
+    const resourceKeys = Object.keys(loadersByResource);
+    const loaders = resourceKeys.map((key) => loadersByResource[key]);
+    const batchSize = currentPage === "parameter" ? 4 : loaders.length;
 
-    state.resources.parameterGroups = parameterGroups;
-    state.resources.parameters = parameters;
-    state.resources.conditions = conditions;
-    state.resources.resultFields = resultFields;
-    state.resources.outcomes = outcomes;
-    state.resources.validationRules = validationRules;
-    state.resources.rules = rules;
-    state.resources.evaluations = evaluations;
-    state.resources.optionLists = optionLists;
-    state.resources.optionListItems = optionListItems;
-    state.resources.databaseRepositories = databaseRepositories;
-    state.resources.apiRepositories = apiRepositories;
-    state.resources.dataSources = dataSources;
-    state.resources.systemSettings = systemSettings;
-    state.resources.systemTenants = systemTenants;
-    state.resources.subscribers = subscribers;
-    state.resources.subscriberConnections = subscriberConnections;
-    state.resources.synchronizationPolicies = synchronizationPolicies;
-    state.resources.synchronizationPendings = synchronizationPendings;
+    const loadedResources = await runPromiseLoadersInBatches(loaders, batchSize);
+    const nextResources = {
+        parameterGroups: [],
+        parameters: [],
+        conditions: [],
+        resultFields: [],
+        outcomes: [],
+        validationRules: [],
+        rules: [],
+        evaluations: [],
+        optionLists: [],
+        optionListItems: [],
+        databaseRepositories: [],
+        apiRepositories: [],
+        dataSources: [],
+        systemSettings: [],
+        systemTenants: [],
+        subscribers: [],
+        subscriberConnections: [],
+        synchronizationPolicies: [],
+        synchronizationPendings: [],
+    };
+
+    resourceKeys.forEach((key, index) => {
+        nextResources[key] = loadedResources[index];
+    });
+
+    Object.assign(state.resources, nextResources);
 
     populateSynchronizationForms();
 
     hideApiRequestError();
+}
+
+async function runPromiseLoadersInBatches(loaders, batchSize) {
+    const results = [];
+    const safeBatchSize = Math.max(1, Number(batchSize) || loaders.length || 1);
+
+    for (let index = 0; index < loaders.length; index += safeBatchSize) {
+        const batch = loaders.slice(index, index + safeBatchSize).map((loader) => loader());
+        const batchResults = await Promise.all(batch);
+        results.push(...batchResults);
+    }
+
+    return results;
+}
+
+function shouldLoadRulesResource(pageMode = getCurrentPageMode()) {
+    return !isParameterCatalogPage(pageMode);
+}
+
+function shouldLoadEvaluationsResource(pageMode = getCurrentPageMode()) {
+    return !isParameterCatalogPage(pageMode);
+}
+
+function buildResourceLoadersForPage(pageMode) {
+    if (pageMode === "home") {
+        return {
+            parameterGroups: () => state.api.listParameterGroups(),
+            parameters: () => state.api.listParameters(),
+            systemTenants: () => state.api.listSystemTenants(),
+            subscribers: () => state.api.listSubscribers(),
+        };
+    }
+
+    if (pageMode === "parameter") {
+        return {
+            parameterGroups: () => state.api.listParameterGroups(),
+        };
+    }
+
+    if (pageMode === "parameter-form") {
+        return {
+            parameterGroups: () => state.api.listParameterGroups(),
+            parameters: () => state.api.listParameters(),
+        };
+    }
+
+    if (pageMode === "parameter-group") {
+        return {
+            parameterGroups: () => state.api.listParameterGroups(),
+        };
+    }
+
+    if (pageMode === "parameter-group-form") {
+        return {
+            parameterGroups: () => state.api.listParameterGroups(),
+        };
+    }
+
+    if (pageMode === "condition") {
+        return {
+            parameterGroups: () => state.api.listParameterGroups(),
+            parameters: () => state.api.listParameters(),
+        };
+    }
+
+    if (pageMode === "condition-form") {
+        return {
+            parameterGroups: () => state.api.listParameterGroups(),
+            parameters: () => state.api.listParameters(),
+            conditions: () => state.api.listConditions({ parameterId: state.currentParameterId }),
+            optionLists: () => state.api.listOptionLists(),
+            dataSources: () => state.api.listDataSources(),
+        };
+    }
+
+    if (["result-field", "result-field-form"].includes(pageMode)) {
+        return {
+            parameterGroups: () => state.api.listParameterGroups(),
+            parameters: () => state.api.listParameters(),
+            resultFields: () => state.api.listResultFields(),
+            optionLists: () => state.api.listOptionLists(),
+            dataSources: () => state.api.listDataSources(),
+        };
+    }
+
+    if (["outcome", "outcome-form"].includes(pageMode)) {
+        return {
+            parameterGroups: () => state.api.listParameterGroups(),
+            parameters: () => state.api.listParameters(),
+            resultFields: () => state.api.listResultFields(),
+            outcomes: () => state.api.listOutcomes(),
+        };
+    }
+
+    if (["validation-rule", "validation-rule-form"].includes(pageMode)) {
+        return {
+            parameterGroups: () => state.api.listParameterGroups(),
+            parameters: () => state.api.listParameters(),
+            conditions: () => state.api.listConditions(),
+            resultFields: () => state.api.listResultFields(),
+            validationRules: () => state.api.listValidationRules(),
+        };
+    }
+
+    if (["rule", "rule-form"].includes(pageMode)) {
+        return {
+            parameterGroups: () => state.api.listParameterGroups(),
+            parameters: () => state.api.listParameters(),
+            conditions: () => state.api.listConditions(),
+            outcomes: () => state.api.listOutcomes(),
+            rules: () => state.api.listRules(),
+        };
+    }
+
+    if (pageMode === "evaluation") {
+        return {
+            parameterGroups: () => state.api.listParameterGroups(),
+            parameters: () => state.api.listParameters(),
+            conditions: () => state.api.listConditions(),
+            resultFields: () => state.api.listResultFields(),
+            outcomes: () => state.api.listOutcomes(),
+            rules: () => state.api.listRules(),
+            evaluations: () => state.api.listEvaluations(),
+            validationRules: () => state.api.listValidationRules(),
+            optionLists: () => state.api.listOptionLists(),
+            optionListItems: () => state.api.listOptionListItems(),
+            dataSources: () => state.api.listDataSources(),
+        };
+    }
+
+    return {
+        parameterGroups: () => state.api.listParameterGroups(),
+        parameters: () => state.api.listParameters(),
+        conditions: () => state.api.listConditions(),
+        resultFields: () => state.api.listResultFields(),
+        outcomes: () => state.api.listOutcomes(),
+        validationRules: () => state.api.listValidationRules(),
+        rules: () => shouldLoadRulesResource(pageMode) ? state.api.listRules() : Promise.resolve([]),
+        evaluations: () => shouldLoadEvaluationsResource(pageMode) ? state.api.listEvaluations() : Promise.resolve([]),
+        optionLists: () => state.api.listOptionLists(),
+        optionListItems: () => state.api.listOptionListItems(),
+        databaseRepositories: () => state.api.listDatabaseRepositories(),
+        apiRepositories: () => state.api.listApiRepositories(),
+        dataSources: () => state.api.listDataSources(),
+        systemSettings: () => state.api.listSystemSettings(),
+        systemTenants: () => state.api.listSystemTenants(),
+        subscribers: () => state.api.listSubscribers(),
+        subscriberConnections: () => state.api.listSubscriberConnections(),
+        synchronizationPolicies: () => state.api.listSynchronizationPolicies(),
+        synchronizationPendings: () => state.api.listSynchronizationPendings(),
+    };
 }
 
 async function refreshSystemSettingsResource() {
@@ -2093,8 +2694,11 @@ async function refreshEvaluationHistory() {
 }
 
 async function refreshAndRender(successMessage) {
-    await refreshAllData();
-    renderApplication();
+    await withGlobalPageLoading("Atualizando dados da tela. Aguarde.", async () => {
+        await refreshAllData();
+        renderApplication();
+        refreshCurrentPageRemoteGrids({ force: true, resetPage: false });
+    });
     if (successMessage) {
         notify(successMessage, "success");
     }
@@ -3563,9 +4167,13 @@ async function deleteParameterGroup(parameterGroup) {
 }
 
 async function openParameterCopyWizard() {
+    await ensureParameterCopyResourcesLoaded();
     await refreshParameterGroupsResource();
 
-    const sourceParameter = getCurrentParameter() || state.resources.parameters[0] || null;
+    const sourceParameter = (state.page === "parameter" ? getSelectedGridItem("parametersGrid") : null)
+        || getCurrentParameter()
+        || state.resources.parameters[0]
+        || null;
     if (!sourceParameter) {
         notify("Cadastre ao menos um parametro antes de usar o assistente de copia.", "warning");
         return;
@@ -3574,6 +4182,42 @@ async function openParameterCopyWizard() {
     state.parameterCopyContext = createParameterCopyContext(sourceParameter.id);
     renderParameterCopyWizard();
     state.windows.parameterCopy.center().open();
+}
+
+async function ensureParameterCopyResourcesLoaded() {
+    const needsReload = !state.resources.conditions.length
+        || !state.resources.resultFields.length
+        || !state.resources.outcomes.length
+        || !state.resources.rules.length
+        || !state.resources.optionLists.length
+        || !state.resources.dataSources.length;
+
+    if (!needsReload) {
+        return;
+    }
+
+    const [
+        conditions,
+        resultFields,
+        outcomes,
+        rules,
+        optionLists,
+        dataSources,
+    ] = await Promise.all([
+        state.api.listConditions(),
+        state.api.listResultFields(),
+        state.api.listOutcomes(),
+        state.api.listRules(),
+        state.api.listOptionLists(),
+        state.api.listDataSources(),
+    ]);
+
+    state.resources.conditions = conditions;
+    state.resources.resultFields = resultFields;
+    state.resources.outcomes = outcomes;
+    state.resources.rules = rules;
+    state.resources.optionLists = optionLists;
+    state.resources.dataSources = dataSources;
 }
 
 function closeParameterCopyWizard() {
@@ -6442,6 +7086,62 @@ function hideApiRequestError() {
     banner.addClass("is-hidden").text("");
 }
 
+async function withGlobalPageLoading(message, callback) {
+    showGlobalLoading(message);
+    try {
+        return await callback();
+    } finally {
+        hideGlobalLoading();
+    }
+}
+
+function ensureGlobalLoadingOverlay() {
+    if ($("#appLoadingOverlay").length) {
+        return;
+    }
+
+    $("body").prepend([
+        '<div id="appLoadingOverlay" class="parameter-loading-overlay is-hidden" aria-hidden="true">',
+        '    <div class="parameter-loading-card" role="status" aria-live="polite">',
+        '        <div class="parameter-loading-visual" aria-hidden="true">',
+        '            <span class="parameter-loading-orbit orbit-one"></span>',
+        '            <span class="parameter-loading-orbit orbit-two"></span>',
+        '            <span class="parameter-loading-core">',
+        '                <span class="parameter-loading-card-line short"></span>',
+        '                <span class="parameter-loading-card-line"></span>',
+        '                <span class="parameter-loading-card-line"></span>',
+        '            </span>',
+        '        </div>',
+        '        <strong>Processando dados</strong>',
+        '        <p id="appLoadingMessage">Aguarde a conclusao do processamento.</p>',
+        '    </div>',
+        '</div>',
+    ].join(""));
+}
+
+function showGlobalLoading(message) {
+    ensureGlobalLoadingOverlay();
+
+    const overlay = $("#appLoadingOverlay");
+    state.globalLoadingDepth += 1;
+    $("#appLoadingMessage").text(message || "Aguarde a conclusao do processamento.");
+    overlay.removeClass("is-hidden").attr("aria-hidden", "false");
+}
+
+function hideGlobalLoading() {
+    const overlay = $("#appLoadingOverlay");
+    if (!overlay.length) {
+        return;
+    }
+
+    state.globalLoadingDepth = Math.max(0, state.globalLoadingDepth - 1);
+    if (state.globalLoadingDepth > 0) {
+        return;
+    }
+
+    overlay.addClass("is-hidden").attr("aria-hidden", "true");
+}
+
 function notify(message, type) {
     if (state.notification) {
         state.notification.show(String(message || "Operacao concluida."), type || "info");
@@ -6982,12 +7682,14 @@ function createRestApi(apiBaseUrl) {
         updateParameterGroup: (id, payload) => updateResource(apiBaseUrl, "parameter_groups", id, payload, deserializeParameterGroup),
         deleteParameterGroup: (id) => deleteResource(apiBaseUrl, "parameter_groups", id),
 
-        listParameters: () => listResource(apiBaseUrl, "parameters", deserializeParameter),
+        listParameters: (filters = {}) => listResource(apiBaseUrl, "parameters", deserializeParameter, Object.assign({ includeDeactivated: true }, filters)),
+        listParametersPage: (filters = {}) => listResourcePage(apiBaseUrl, "parameters", deserializeParameter, filters),
         createParameter: (payload) => createResource(apiBaseUrl, "parameters", payload, deserializeParameter),
         updateParameter: (id, payload) => updateResource(apiBaseUrl, "parameters", id, payload, deserializeParameter),
         deleteParameter: (id) => deleteResource(apiBaseUrl, "parameters", id),
 
-        listConditions: () => listResource(apiBaseUrl, "conditions", deserializeCondition),
+        listConditions: (filters = {}) => listResource(apiBaseUrl, "conditions", deserializeCondition, filters),
+        listConditionsPage: (filters = {}) => listResourcePage(apiBaseUrl, "conditions", deserializeCondition, filters),
         createCondition: (payload) => createResource(apiBaseUrl, "conditions", payload, deserializeCondition),
         updateCondition: (id, payload) => updateResource(apiBaseUrl, "conditions", id, payload, deserializeCondition),
         deleteCondition: (id) => deleteResource(apiBaseUrl, "conditions", id),
@@ -7074,9 +7776,24 @@ function createRestApi(apiBaseUrl) {
     };
 }
 
-async function listResource(apiBaseUrl, resourceName, deserialize) {
-    const data = await requestJson(buildCollectionUrl(apiBaseUrl, resourceName));
+async function listResource(apiBaseUrl, resourceName, deserialize, query = {}) {
+    const data = await requestJson(buildCollectionUrlWithQuery(apiBaseUrl, resourceName, Object.assign({ pagination: false }, query)));
     return readHydraCollection(data).map((item) => deserialize(item)).sort(defaultSortForResource(resourceName));
+}
+
+async function listResourcePage(apiBaseUrl, resourceName, deserialize, query = {}) {
+    const page = Math.max(1, Number(query.page) || 1);
+    const itemsPerPage = Math.max(1, Number(query.itemsPerPage) || 10);
+    const params = Object.assign({}, query, { page, itemsPerPage });
+    delete params.pagination;
+
+    const data = await requestJson(buildCollectionUrlWithQuery(apiBaseUrl, resourceName, params));
+    return {
+        items: readHydraCollection(data).map((item) => deserialize(item)),
+        totalItems: readHydraTotalItems(data),
+        page,
+        itemsPerPage,
+    };
 }
 
 async function listRuleLookupAuditLogs(apiBaseUrl, filters) {
@@ -7119,42 +7836,90 @@ async function requestJson(url, options = {}) {
     }
 
     let response;
+    showGlobalLoading(options.loadingMessage || "Processando dados. Aguarde.");
     try {
-        response = await fetch(url, {
-            method,
-            headers,
-            body: options.body !== undefined && method !== "GET" ? JSON.stringify(options.body) : undefined,
-        });
-    } catch (error) {
-        showApiRequestError("Nao foi possivel acessar a API. Verifique se o backend esta online e se a URL base esta correta.");
-        throw error;
-    }
-
-    const text = await response.text();
-    let data = null;
-    if (text) {
         try {
-            data = JSON.parse(text);
+            response = await fetchWithRetry(url, {
+                method,
+                headers,
+                body: options.body !== undefined && method !== "GET" ? JSON.stringify(options.body) : undefined,
+            }, { retries: method === "GET" ? 2 : 0, retryDelayMs: 250 });
         } catch (error) {
-            if (!response.ok) {
-                showApiRequestError("A API retornou uma resposta invalida.");
-                throw new Error(text);
+            showApiRequestError("Nao foi possivel acessar a API em " + url + ". Verifique se o backend esta online e se a URL base esta correta.");
+            throw error;
+        }
+
+        const text = await response.text();
+        let data = null;
+        if (text) {
+            try {
+                data = JSON.parse(text);
+            } catch (error) {
+                if (!response.ok) {
+                    const invalidMessage = "A API retornou uma resposta invalida em " + url + " (HTTP " + response.status + ").";
+                    showApiRequestError(invalidMessage);
+                    throw new Error(invalidMessage + " " + text);
+                }
             }
+        }
+
+        if (!response.ok) {
+            const apiMessage = readApiError(data) || "Falha ao acessar a API.";
+            const message = apiMessage + " [HTTP " + response.status + " em " + url + "]";
+            showApiRequestError(message);
+            throw new Error(message);
+        }
+
+        hideApiRequestError();
+        return data;
+    } finally {
+        hideGlobalLoading();
+    }
+}
+
+async function fetchWithRetry(url, options, retryOptions = {}) {
+    const retries = Math.max(0, Number(retryOptions.retries) || 0);
+    const retryDelayMs = Math.max(0, Number(retryOptions.retryDelayMs) || 0);
+    let lastError = null;
+
+    for (let attempt = 0; attempt <= retries; attempt += 1) {
+        try {
+            return await fetch(url, options);
+        } catch (error) {
+            lastError = error;
+            if (attempt >= retries) {
+                break;
+            }
+
+            await delay(retryDelayMs);
         }
     }
 
-    if (!response.ok) {
-        const message = readApiError(data) || "Falha ao acessar a API.";
-        showApiRequestError(message);
-        throw new Error(message);
-    }
+    throw lastError || new Error("Falha ao acessar a API.");
+}
 
-    hideApiRequestError();
-    return data;
+function delay(timeoutMs) {
+    return new Promise((resolve) => {
+        window.setTimeout(resolve, timeoutMs);
+    });
 }
 
 function buildCollectionUrl(apiBaseUrl, resourceName) {
     return String(apiBaseUrl || "").replace(/\/+$/, "") + "/" + String(resourceName || "").replace(/^\/+|\/+$/g, "");
+}
+
+function buildCollectionUrlWithQuery(apiBaseUrl, resourceName, query = {}) {
+    const params = new URLSearchParams();
+    Object.entries(query || {}).forEach(([key, value]) => {
+        if (value == null || value === "") {
+            return;
+        }
+
+        params.set(key, String(value));
+    });
+
+    const url = buildCollectionUrl(apiBaseUrl, resourceName);
+    return params.toString() ? url + "?" + params.toString() : url;
 }
 
 function buildItemUrl(apiBaseUrl, resourceName, id) {
@@ -7186,6 +7951,22 @@ function readHydraCollection(data) {
         return data.member;
     }
     return Array.isArray(data) ? data : [];
+}
+
+function readHydraTotalItems(data) {
+    if (!data) {
+        return 0;
+    }
+
+    if (typeof data["hydra:totalItems"] === "number") {
+        return data["hydra:totalItems"];
+    }
+
+    if (typeof data.totalItems === "number") {
+        return data.totalItems;
+    }
+
+    return readHydraCollection(data).length;
 }
 
 function readApiError(data) {
@@ -7530,6 +8311,35 @@ function defaultSortForResource(resourceName) {
     }
 }
 
+function buildMockPagedResult(items, filters = {}) {
+    const page = Math.max(1, Number(filters.page) || 1);
+    const itemsPerPage = Math.max(1, Number(filters.itemsPerPage) || 10);
+    const start = (page - 1) * itemsPerPage;
+
+    return {
+        items: clone((items || []).slice(start, start + itemsPerPage)),
+        totalItems: (items || []).length,
+        page,
+        itemsPerPage,
+    };
+}
+
+function filterMockParameters(items, filters = {}) {
+    if (filters.includeDeactivated) {
+        return items;
+    }
+
+    return items.filter((item) => !isParameterDeactivated(item));
+}
+
+function filterMockConditions(items, filters = {}) {
+    if (!filters.parameterId) {
+        return items;
+    }
+
+    return items.filter((item) => Number(item.parameterId) === Number(filters.parameterId));
+}
+
 function createMockApi() {
     return {
         listParameterGroups: () => Promise.resolve(clone(readMockStore().parameterGroups)),
@@ -7537,12 +8347,20 @@ function createMockApi() {
         updateParameterGroup: async (id, payload) => saveMockParameterGroup(id, payload),
         deleteParameterGroup: async (id) => deleteMockParameterGroup(id),
 
-        listParameters: () => Promise.resolve(clone(readMockStore().parameters)),
+        listParameters: (filters = {}) => Promise.resolve(filterMockParameters(clone(readMockStore().parameters), Object.assign({ includeDeactivated: true }, filters))),
+        listParametersPage: (filters = {}) => Promise.resolve(buildMockPagedResult(
+            filterMockParameters(clone(readMockStore().parameters), filters).sort(compareParametersForSelector),
+            filters
+        )),
         createParameter: async (payload) => saveMockParameter(null, payload),
         updateParameter: async (id, payload) => saveMockParameter(id, payload),
         deleteParameter: async (id) => deleteMockParameter(id),
 
-        listConditions: () => Promise.resolve(clone(readMockStore().conditions)),
+        listConditions: (filters = {}) => Promise.resolve(filterMockConditions(clone(readMockStore().conditions), filters).sort(sortByName)),
+        listConditionsPage: (filters = {}) => Promise.resolve(buildMockPagedResult(
+            filterMockConditions(clone(readMockStore().conditions), filters).sort(sortByName),
+            filters
+        )),
         createCondition: async (payload) => saveMockFieldDefinition("conditions", null, payload),
         updateCondition: async (id, payload) => saveMockFieldDefinition("conditions", id, payload),
         deleteCondition: async (id) => deleteMockCondition(id),

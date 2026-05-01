@@ -239,7 +239,7 @@ test.describe("Cadastros gerais", () => {
         await expect(page).toHaveURL(/grupos-parametros\.html/);
         await expect(page.locator("#parameterGroupsGrid")).toContainText("Fiscal avancado");
         await page.goto("/parametros.html?api=0", { waitUntil: "networkidle" });
-        await page.waitForFunction(() => Boolean(window.jQuery("#parameterSelector").data("kendoDropDownList")));
+        await page.waitForFunction(() => Boolean(window.jQuery("#parametersGrid").data("kendoGrid")));
 
         await page.click("#newParameterButton");
         await expect(page).toHaveURL(/parametro-form\.html/);
@@ -371,7 +371,7 @@ test.describe("Cadastros gerais", () => {
         await assertNoPageErrors(pageErrors);
     });
 
-    test("combo de parametros renderiza os agrupamentos sem quebrar o popup", async ({ page }) => {
+    test("grid de parametros renderiza os agrupamentos sem quebrar a tela", async ({ page }) => {
         const store = buildCadastrosGeraisStore();
         store.parameterGroups.push({
             id: 2,
@@ -392,20 +392,13 @@ test.describe("Cadastros gerais", () => {
         const pageErrors = await bootstrapMockPage(page, "/parametros.html", store, { activeParameterId: 1 });
         await assertNoPageErrors(pageErrors);
 
-        await page.evaluate(() => {
-            const widget = window.jQuery("#parameterSelector").data("kendoDropDownList");
-            widget.open();
-        });
-
         await page.waitForFunction(() => {
-            const nodes = Array.from(document.querySelectorAll(".k-animation-container *, .k-popup *"));
-            return nodes.some((node) => node.textContent && node.textContent.trim() === "Grupo base")
-                && nodes.some((node) => node.textContent && node.textContent.trim() === "Grupo secundario");
+            const grid = window.jQuery("#parametersGrid").data("kendoGrid");
+            return Boolean(grid && grid.dataSource && grid.dataSource.view().length >= 2);
         });
 
-        const popup = page.locator('.k-list-container.k-popup[aria-hidden="false"]').first();
-        await expect(popup).toContainText("Grupo base");
-        await expect(popup).toContainText("Grupo secundario");
+        await expect(page.locator("#parametersGrid")).toContainText("Grupo base");
+        await expect(page.locator("#parametersGrid")).toContainText("Grupo secundario");
         await assertNoPageErrors(pageErrors);
     });
 });

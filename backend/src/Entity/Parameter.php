@@ -10,8 +10,10 @@ use ApiPlatform\Metadata\Get;
 use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Patch;
 use ApiPlatform\Metadata\Post;
+use ApiPlatform\Metadata\QueryParameter;
 use App\Repository\ParameterRepository;
 use App\State\ParameterDeleteProcessor;
+use App\State\ParameterCollectionProvider;
 use App\State\ParameterPersistProcessor;
 use App\Validation\ParameterMessages;
 use Doctrine\ORM\Mapping as ORM;
@@ -24,7 +26,21 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[UniqueEntity(fields: ['code'], message: ParameterMessages::UNIQUE_CODE)]
 #[ORM\Entity(repositoryClass: ParameterRepository::class)]
 #[ApiResource(
-    operations: [new GetCollection(), new Get(), new Post(processor: ParameterPersistProcessor::class), new Patch(processor: ParameterPersistProcessor::class), new Delete(processor: ParameterDeleteProcessor::class)],
+    operations: [
+        new GetCollection(
+            provider: ParameterCollectionProvider::class,
+            parameters: [
+                'includeDeactivated' => new QueryParameter(
+                    schema: ['type' => 'boolean'],
+                    description: 'Quando verdadeiro, inclui parametros com data de desativacao ja vencida.'
+                ),
+            ]
+        ),
+        new Get(),
+        new Post(processor: ParameterPersistProcessor::class),
+        new Patch(processor: ParameterPersistProcessor::class),
+        new Delete(processor: ParameterDeleteProcessor::class),
+    ],
     normalizationContext: ['groups' => ['parameter:read']],
     denormalizationContext: ['groups' => ['parameter:write']]
 )]
